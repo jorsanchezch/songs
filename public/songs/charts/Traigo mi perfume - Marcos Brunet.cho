@@ -2,22 +2,44 @@
 {artist: Marcos Brunet}
 {key: G}
 {source: https://www.guitartabsexplorer.com/brunet-marcos/traigo-mi-perfume-chords}
+{source: https://www.chordlines.com/marcos-brunet/traigo-mi-perfume}
 {source: https://www.youtube.com/watch?v=NJvpeP5eGq4 | YouTube}
 
-{comment: Álbum Uniendo Cielo y Tierra (2010). Solo progresiones de acordes, sin etiquetar por sección; falta la letra por línea.}
+{comment: Álbum Uniendo Cielo y Tierra (2010). Cifra en G, con la letra bajo cada acorde.}
 
 {start_of_verse}
-[G]   [Am]   [C]   [G]
-[G]   [Am]   [C]   [G]
-[D]   [Am]   [C]   [G]
-[D/F#]   [Em]   [Am]   [C]   [Am]   [C]
+[G]            [Am]
+Traigo mi perfume
+[C]                 [G]
+Hoy te quiero a ungir
+[G]             [Am]
+Derramo mi corazón
+[C]          [G] [D]
+Delante de ti Jesús
 {end_of_verse}
 
+{start_of_pre-chorus}
+[Am]               [C]
+Beso tus pies delante de todos
+[G]             [D/F#]     [Em]
+No importa lo que pensaran de mi
+[Am]               [C]
+Beso tus pies delante de todos
+[G]         [D/F#][Em][D]
+Solo quiero verte sonreir
+[Am]  [G/B]        [D]
+Jesús nadie me amo así
+{end_of_pre-chorus}
+
 {start_of_chorus}
-[G]   [D/F#]   [Em]   [D]
+[D/F#]                       [Em]
+Yo se, que tu no tienes favoritos
+[Am]    [G/B]       [D/F#]
+Mi corazón clama quiero ser intimo
+[D/F#]                       [Em]
+Yo se, no hay nada entre nosotros
 [Am]   [G/B]   [D]
-[D/F#]   [Em]   [D/F#]   [Em]
-[Am]   [G/B]   [D/F#]   [Em]   [Am]   [G/B]   [D]
+Mi corazón te canta Jesús
 {end_of_chorus}
 
 {start_of_solo}

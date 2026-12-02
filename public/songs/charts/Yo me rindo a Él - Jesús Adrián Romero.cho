@@ -4,18 +4,25 @@
 {source: https://acordes.lacuerda.net/jesus_adrian_romero/yo_me_rindo_a_el}
 {source: https://www.youtube.com/watch?v=CBWUkGqECf4 | YouTube}
 
-{comment: Álbum Unidos por la Cruz (1997). Acordes de la versión en E. La misma página trae una versión en C. Solo progresiones; falta la letra por línea.}
+{comment: Álbum Unidos por la Cruz (1997). Cifra en E de LaCuerda. La misma página trae otra versión en C.}
 
 {start_of_intro}
 [E9]   [Am/E]   [E9]   [Am/E]
 {end_of_intro}
 
 {start_of_verse}
-[E]   [Bm]   [C#m]   [F#m7]   [B]   [E]
-[A]   [B]   [Bm]   [C#m]   [F#m]   [B]   [E]
+{comment: el acorde Baug1 equivale a las notas C,D#,F#}
+[E9]           [B7]    [Baug1]
+Todo a Cristo, yo me entrego
+[C#m]  [A]    [B]    [E]  [Am/E]  [E9]
+con el fin de serle fiel,         para siempre
+[B7]     [Baug1] [C#m] [A]  [B]    [E]   [Am/E]
+quiero amarle y agra--darle solo a El.
 {end_of_verse}
 
 {start_of_chorus}
-[E9]   [F#m7]   [B7]   [E]   [Am/E]
-[E]   [A/F#]   [E/G#]   [A]   [B9]   [E]
+[E9]         [F#m7] [B7]           [E] [Am/E]
+Yo me rindo a El,   yo me rindo a El,
+[E]    [A/F#]  [E/G#]   [A]   [B9]         [E]
+todo a Cristo, yo me entrego quiero serle fiel.
 {end_of_chorus}
