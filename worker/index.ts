@@ -22,16 +22,17 @@ type Env = {
   AUDIO_BUCKET?: R2Bucket
 }
 
-let ready: Promise<void> | null = null
+/**
+ * True only after ensureSchema has finished inside this isolate.
+ * Do not cache the promise: with handle_cross_request_promise_resolution a
+ * promise created by one request never settles for the next, which breaks login.
+ */
+let schemaReady = false
 
 async function prepare(env: Env): Promise<void> {
-  if (!ready) {
-    ready = ensureSchema(openD1(env.DB)).catch((error: unknown) => {
-      ready = null
-      throw error
-    })
-  }
-  await ready
+  if (schemaReady) return
+  await ensureSchema(openD1(env.DB))
+  schemaReady = true
 }
 
 export default {
