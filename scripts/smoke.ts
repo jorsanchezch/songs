@@ -675,7 +675,7 @@ assert(!seedDayListIsDue('2026-11-07', '2026-11-07'), 'seed archive is not due o
     sundayItems.map((item) => `${item.song_id}:${item.semitones}`).join('|') ===
       [
         'charts/Cantaré de tu amor por siempre - Delirious:0',
-        'charts/Te amo Dios - Jorge Morel:0',
+        'charts/Rey Salvador - Hillsong en Español:0',
         'charts/Yo me rindo a Él - Jesús Adrián Romero:0',
         'charts/Traigo mi perfume - Marcos Brunet:0',
         'charts/Hermoso Dios - Lucas Conslie:0',
