@@ -493,7 +493,14 @@ function apiRoot(): string {
   return typeof value === 'string' ? value.replace(/\/$/, '') : ''
 }
 
-export async function request<T>(path: string, init?: { method?: string; body?: unknown; auth?: boolean }): Promise<T> {
+function operationAborted(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const name = 'name' in error ? String(error.name) : ''
+  const message = 'message' in error ? String(error.message) : ''
+  return name === 'AbortError' || /operation was aborted/i.test(message)
+}
+
+async function requestOnce<T>(path: string, init?: { method?: string; body?: unknown; auth?: boolean }): Promise<T> {
   const headers = new Headers()
   const token = localStorage.getItem(SESSION_KEY)
   if (token && init?.auth !== false) headers.set('authorization', `Bearer ${token}`)
@@ -518,4 +525,21 @@ export async function request<T>(path: string, init?: { method?: string; body?: 
     throw error
   }
   return data as T
+}
+
+const INTERRUPTED = 'La conexión se cortó. Vuelve a intentar.'
+
+export async function request<T>(path: string, init?: { method?: string; body?: unknown; auth?: boolean }): Promise<T> {
+  try {
+    return await requestOnce<T>(path, init)
+  } catch (error) {
+    if (!operationAborted(error)) throw error
+    if ((init?.method ?? 'GET') !== 'GET') throw new Error(INTERRUPTED)
+    try {
+      return await requestOnce<T>(path, init)
+    } catch (again) {
+      if (operationAborted(again)) throw new Error(INTERRUPTED)
+      throw again
+    }
+  }
 }

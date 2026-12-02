@@ -24,13 +24,34 @@ type Env = {
 
 let ready: Promise<void> | null = null
 
+async function prepare(env: Env): Promise<void> {
+  if (!ready) {
+    ready = ensureSchema(openD1(env.DB)).catch((error: unknown) => {
+      ready = null
+      throw error
+    })
+  }
+  await ready
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const origin = env.SONGBOOK_ORIGIN?.trim() || '*'
     if (request.method === 'OPTIONS') return cors(new Response(null, { status: 204 }), origin)
     const url = new URL(request.url)
-    if (!ready) ready = ensureSchema(openD1(env.DB))
-    await ready
+    try {
+      await prepare(env)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Error del servidor'
+      const busy = /operation was aborted/i.test(message)
+      return cors(
+        new Response(JSON.stringify({ error: busy ? 'La base estaba ocupada. Vuelve a intentar.' : message }), {
+          status: busy ? 503 : 500,
+          headers: { 'content-type': 'application/json; charset=utf-8' },
+        }),
+        origin,
+      )
+    }
     if (url.pathname === '/' || url.pathname === '') {
       return cors(text('Songbook API. Las rutas van en /api/.'), origin)
     }

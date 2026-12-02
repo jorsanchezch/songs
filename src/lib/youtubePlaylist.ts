@@ -303,7 +303,16 @@ async function exchangeGoogleOAuthToken(
 async function youtubeJson<T>(url: string, access: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers)
   headers.set('authorization', `Bearer ${access}`)
-  const response = await fetch(url, { ...init, headers })
+  let response: Response
+  try {
+    response = await fetch(url, { ...init, headers })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : ''
+    if (error instanceof Error && (error.name === 'AbortError' || /operation was aborted/i.test(message))) {
+      throw new Error('La conexión con YouTube se cortó. Vuelve a intentar.')
+    }
+    throw error
+  }
   if (response.status === 401) {
     writeToken(null)
     throw new Error('YOUTUBE_LOGIN')

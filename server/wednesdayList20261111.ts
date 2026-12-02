@@ -18,7 +18,11 @@ const SONGS: { id: string; sourceText: string; semitones: number }[] = [
 async function upsertCatalogSong(sql: Sql, song: { id: string; sourceText: string }): Promise<void> {
   const meta = chartMeta(song.sourceText, song.id)
   const now = new Date().toISOString()
-  const existing = await sql.get<{ id: string }>(`SELECT id FROM songs WHERE id = ?`, [song.id])
+  const existing = await sql.get<{ id: string; catalog_source: string }>(
+    `SELECT id, catalog_source FROM songs WHERE id = ?`,
+    [song.id],
+  )
+  if (existing?.catalog_source === song.sourceText) return
   if (!existing) {
     await sql.run(
       `INSERT INTO songs (

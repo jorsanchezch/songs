@@ -166,6 +166,9 @@ export async function handleApi(sql: Sql, request: Request, env: ApiEnv = {}): P
     if (error instanceof Response) return error
     if (error instanceof RevisionConflict) return json({ error: error.message }, 409)
     const message = error instanceof Error ? error.message : 'Error del servidor'
+    if (/operation was aborted/i.test(message)) {
+      return json({ error: 'La base estaba ocupada. Vuelve a intentar.' }, 503)
+    }
     return json({ error: message }, 500)
   }
 }
