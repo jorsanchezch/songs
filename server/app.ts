@@ -17,6 +17,7 @@ import { hashPassword, verifyPassword } from './password.ts'
 import { songPlayback } from './playback.ts'
 import { enrichYoutubeVideo, findYoutubeMedia, youtubeVideoIdFromUrl, type YoutubeHit } from './youtubeMedia.ts'
 import { exchangeGoogleToken, type GoogleOAuthEnv } from './googleOAuth.ts'
+import { listsForReplace, type StoredSetlist } from './setlistMerge.ts'
 import { OWNER_ID } from './schema.ts'
 import type { Sql } from './sql.ts'
 import {
@@ -700,13 +701,56 @@ async function replaceDayListHistory(sql: Sql, history: HistoryBody[]): Promise<
   }
 }
 
+function storedFromBody(list: SetlistBody | undefined): StoredSetlist {
+  const items = Array.isArray(list?.items)
+    ? list.items.flatMap((item) =>
+        item && typeof item.songId === 'string'
+          ? [{ songId: item.songId, semitones: typeof item.semitones === 'number' ? item.semitones : 0 }]
+          : [],
+      )
+    : []
+  const weekday = list?.evergreen?.weekday
+  return {
+    id: typeof list?.id === 'string' ? list.id : '',
+    name: typeof list?.name === 'string' ? list.name : '',
+    items,
+    ...(typeof weekday === 'number'
+      ? { evergreen: { weekday, serviceDate: list?.evergreen?.serviceDate ?? null } }
+      : {}),
+  }
+}
+
+async function readStoredSetlists(sql: Sql): Promise<StoredSetlist[]> {
+  const lists = await sql.all<{
+    id: string
+    name: string
+    evergreen_weekday: number | null
+    service_date: string | null
+  }>(`SELECT id, name, evergreen_weekday, service_date FROM setlists ORDER BY position`)
+  const items = await sql.all<{ setlist_id: string; song_id: string; semitones: number }>(
+    `SELECT setlist_id, song_id, semitones FROM setlist_items ORDER BY position`,
+  )
+  return lists.map((list) => ({
+    id: list.id,
+    name: list.name,
+    items: items
+      .filter((item) => item.setlist_id === list.id)
+      .map((item) => ({ songId: item.song_id, semitones: item.semitones })),
+    ...(list.evergreen_weekday == null
+      ? {}
+      : { evergreen: { weekday: Number(list.evergreen_weekday), serviceDate: list.service_date } }),
+  }))
+}
+
 async function replaceSetlists(sql: Sql, days: number[], lists: SetlistBody[]): Promise<void> {
+  const existing = await readStoredSetlists(sql)
+  const merged = listsForReplace(existing, lists.map(storedFromBody), days)
   await sql.run(`DELETE FROM setlist_items`)
   await sql.run(`DELETE FROM setlists`)
   await sql.run(`DELETE FROM service_days`)
   for (const day of days) await sql.run(`INSERT INTO service_days (weekday) VALUES (?)`, [day])
-  for (let index = 0; index < lists.length; index += 1) {
-    const list = lists[index]
+  for (let index = 0; index < merged.length; index += 1) {
+    const list = merged[index]
     if (!list?.id || !list.name) continue
     const weekday = list.evergreen?.weekday
     const evergreen = typeof weekday === 'number' && weekday >= 0 && weekday <= 6

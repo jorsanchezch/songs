@@ -26,6 +26,7 @@ import {
   serviceListName,
 } from '../src/lib/setlists.ts'
 import { archiveReplacedDayList, churchToday, dayListIsDue as seedDayListIsDue } from '../server/dayListArchive.ts'
+import { listsForReplace } from '../server/setlistMerge.ts'
 import { readCatalogFiles } from '../server/catalog.ts'
 import { seedCatalog } from '../server/seed.ts'
 import { SCHEMA } from '../server/schema.ts'
@@ -687,6 +688,39 @@ assert(!seedDayListIsDue('2026-11-07', '2026-11-07'), 'seed archive is not due o
     `SELECT COUNT(*) AS n FROM songs WHERE id IN (SELECT song_id FROM setlist_items WHERE setlist_id = 'servicio-0') AND catalog_source LIKE '%youtube.com/watch%'`,
   )
   assert(sundayParts?.n === 7, `every sunday song has a YouTube link ${sundayParts?.n}`)
+}
+{
+  const wednesday = {
+    id: 'servicio-3',
+    name: 'Miércoles (25 nov 2026)',
+    evergreen: { weekday: 3, serviceDate: '2026-11-25' },
+    items: [{ songId: 'charts/Cordero y León - TWICE', semitones: 0 }],
+  }
+  const saturday = {
+    id: 'servicio-6',
+    name: 'Sábado (7 nov 2026)',
+    evergreen: { weekday: 6, serviceDate: '2026-11-07' },
+    items: [{ songId: 'charts/Yeshua - Marcos Brunet', semitones: 9 }],
+  }
+  const sunday = {
+    id: 'servicio-0',
+    name: 'Domingo (6 dic 2026)',
+    evergreen: { weekday: 0, serviceDate: '2026-12-06' },
+    items: [{ songId: 'charts/Agnus Dei - En Espiritu Y En Verdad', semitones: 0 }],
+  }
+  const kept = listsForReplace([wednesday, saturday, sunday], [wednesday], [0, 3, 6])
+  assert(
+    kept.map((list) => list.id).join() === 'servicio-3,servicio-6,servicio-0',
+    'a save that only sends Wednesday keeps the other service lists',
+  )
+  const removed = listsForReplace([wednesday, saturday], [wednesday], [3])
+  assert(removed.map((list) => list.id).join() === 'servicio-3', 'turning a service day off drops that list')
+  const emptied = listsForReplace(
+    [saturday],
+    [{ ...saturday, items: [] }],
+    [6],
+  )
+  assert(emptied[0]?.items.length === 0, 'an explicit empty list is a real clear')
 }
 assert(/^\d{4}-\d{2}-\d{2}$/.test(churchToday()), 'church today is an ISO date')
 const closed = closeRotatedDayList(

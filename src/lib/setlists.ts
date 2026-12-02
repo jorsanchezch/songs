@@ -197,7 +197,20 @@ function persist() {
     if (!ready) return
     const current = snapshot
     try {
-      await putSetlists(current.days, current.lists, current.history)
+      const saved = await putSetlists(current.days, current.lists, current.history)
+      // A save from a stale tab can omit lists the server still has. Take those
+      // back when nothing newer was written while the request was in flight.
+      if (snapshot !== current) return
+      const lists = saved.setlists.flatMap((list) => {
+        const normalized = normalizeSetlist(list)
+        return normalized ? [normalized] : []
+      })
+      snapshot = {
+        lists,
+        days: saved.days.length ? saved.days : current.days,
+        history: normalizeHistory(saved.history),
+      }
+      emitLists()
     } catch (error) {
       console.error(error)
     }
