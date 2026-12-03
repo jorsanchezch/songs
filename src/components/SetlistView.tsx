@@ -10,7 +10,8 @@ import { useSetlists } from '@/hooks/useSetlists'
 import { useSongs } from '@/hooks/useSongs'
 import { useUser } from '@/hooks/useUser'
 import { can } from '@/lib/access'
-import { transposeKeyName } from '@/lib/chords'
+import { displayKeyName } from '@/lib/chords'
+import { loadSettings } from '@/lib/settings'
 import {
   addSetlistSong,
   evergreenStatus,
@@ -507,7 +508,7 @@ export function SetlistView() {
             {list.items.map((item, index) => {
               const songsReady = state.status === 'ready'
               const song = songsReady ? songs.find((entry) => entry.id === item.songId) : undefined
-              const key = song ? transposeKeyName(song.key, item.semitones) : ''
+              const key = song ? displayKeyName(song.key, Boolean(loadSettings().parallel[song.id]), item.semitones) : ''
               return (
                 <li
                   key={`${item.songId}-${index}`}

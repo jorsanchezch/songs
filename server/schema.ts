@@ -113,7 +113,8 @@ CREATE TABLE IF NOT EXISTS app_meta (
 CREATE TABLE IF NOT EXISTS user_prefs (
   user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   semitones TEXT NOT NULL DEFAULT '{}',
-  chord_shapes TEXT NOT NULL DEFAULT '{}'
+  chord_shapes TEXT NOT NULL DEFAULT '{}',
+  parallel TEXT NOT NULL DEFAULT '{}'
 );
 
 CREATE TABLE IF NOT EXISTS deleted_songs (

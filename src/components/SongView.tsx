@@ -29,8 +29,9 @@ import type { AudioAnalysis, BeatGrid } from '@/lib/audioAnalysis'
 import { suggestParts } from '@/lib/partSuggest'
 import { SpellingToggle } from '@/components/SpellingToggle'
 import { Button } from '@/components/ui/button'
+import { Segmented } from '@/components/ui/segmented'
 import { UserBadge } from '@/components/UserBadge'
-import { formatChord, transposeKeyName } from '@/lib/chords'
+import { displayChord, displayKeyName, parseKey } from '@/lib/chords'
 import {
   blocksFor,
   chordSequence,
@@ -502,8 +503,12 @@ export function SongView() {
     setSettings((prev) => {
       const next = { ...prev, ...patch }
       saveSettings(next)
-      if (patch.semitones || patch.chordShapes) {
-        void putPrefs({ semitones: next.semitones, chordShapes: next.chordShapes }).catch((error) => console.error(error))
+      if (patch.semitones || patch.chordShapes || patch.parallel) {
+        void putPrefs({
+          semitones: next.semitones,
+          chordShapes: next.chordShapes,
+          parallel: next.parallel,
+        }).catch((error) => console.error(error))
       }
       return next
     })
@@ -524,6 +529,14 @@ export function SongView() {
       return
     }
     update({ semitones: { ...settings.semitones, [song.id]: wrapped } })
+  }
+  const parallel = song ? Boolean(settings.parallel[song.id]) : false
+  const setParallel = (on: boolean) => {
+    if (!song) return
+    const next = { ...settings.parallel }
+    if (on) next[song.id] = true
+    else delete next[song.id]
+    update({ parallel: next })
   }
 
   // Choosing a part by hand always ends playback.
@@ -946,7 +959,10 @@ export function SongView() {
     )
   }
 
-  const soundingKey = transposeKeyName((chart ?? song).key, semitones)
+  const writtenKey = (chart ?? song).key
+  const written = parseKey(writtenKey)
+  const soundingMinor = written.valid && (parallel ? !written.minor : written.minor)
+  const soundingKey = displayKeyName(writtenKey, parallel, semitones)
   const partIndex = Math.max(
     0,
     steps.findIndex((step) => step.key === activeStepKey || step.chipIds.includes(activeId ?? '')),
@@ -955,10 +971,10 @@ export function SongView() {
   const partTotal = steps.length
   const partCountLabel =
     partLabel && partTotal > 0 ? `${partLabel} ${partIndex + 1}/${partTotal}` : partLabel
-  const songKey = (chart ?? song).key
+  const songKey = writtenKey
   const spelling = settings.spelling
   const slashAsDegree = isGuitar(instrument) && settings.slashAsDegree
-  const showChord = (raw: string) => formatChord(raw, songKey, semitones, spelling, slashAsDegree)
+  const showChord = (raw: string) => displayChord(raw, songKey, parallel, semitones, spelling, slashAsDegree)
   const nextStep = steps[partIndex + 1]
   const nextBlock = nextStep ? blocks.find((block) => block.id === nextStep.blockId) : undefined
   const nextChords = nextBlock
@@ -966,7 +982,7 @@ export function SongView() {
         .slice(0, 4)
         .map((raw) => showChord(raw))
     : []
-  const widestLine = widestLineCh(blocks, songKey, semitones, spelling, slashAsDegree)
+  const widestLine = widestLineCh(blocks, songKey, parallel, semitones, spelling, slashAsDegree)
   // Section border and padding take about 16px of the width.
   const fitted = chartWidth && widestLine ? Math.floor((chartWidth - 16) / (widestLine * chPerPx)) : settings.fontSize
   // Shrink a little to keep lines whole, then wrap what is still too long.
@@ -978,7 +994,7 @@ export function SongView() {
   const diagramNames = [
     ...new Set(
       chordSequence(blocks.flatMap((block) => block.section.lines)).map((raw) =>
-        formatChord(raw, (chart ?? song).key, semitones, 'letters'),
+        displayChord(raw, songKey, parallel, semitones, 'letters'),
       ),
     ),
   ]
@@ -1066,6 +1082,7 @@ export function SongView() {
   )
 
   const transposer = (compact: boolean) => (
+    <div className={cn('flex shrink-0 items-center', compact ? 'gap-1' : 'gap-2')}>
     <div
       role="group"
       aria-label="Tono"
@@ -1087,8 +1104,8 @@ export function SongView() {
       <span className={cn('text-center font-semibold', compact ? 'min-w-5 px-0.5 text-xs' : 'min-w-16 text-sm')} aria-live="polite">
         <span className="sr-only">Tono </span>
         {soundingKey || '—'}
-        {semitones !== 0 && songKey ? (
-          <span className={cn('block text-xs font-normal text-muted-foreground', compact && 'sr-only')}>orig. {songKey}</span>
+        {(semitones !== 0 || parallel) && writtenKey ? (
+          <span className={cn('block text-xs font-normal text-muted-foreground', compact && 'sr-only')}>orig. {writtenKey}</span>
         ) : null}
       </span>
       <Button
@@ -1102,6 +1119,21 @@ export function SongView() {
         <Plus className={cn(compact && 'size-3')} />
       </Button>
     </div>
+    {written.valid && (
+      <span title="Pasa la canción a su paralelo mayor o menor. El tónico se queda.">
+        <Segmented
+          size="sm"
+          aria-label="Modo"
+          value={soundingMinor ? 'minor' : 'major'}
+          onValueChange={(next) => setParallel((next === 'minor') !== written.minor)}
+          options={[
+            { value: 'major', label: 'Mayor' },
+            { value: 'minor', label: 'Menor' },
+          ]}
+        />
+      </span>
+    )}
+    </div>
   )
 
   return (
@@ -1112,7 +1144,7 @@ export function SongView() {
       <header ref={headerRef} className="sticky top-0 z-20 border-b bg-background/95 backdrop-blur">
         <div className="mx-auto flex max-w-[70.4rem] flex-col gap-3 px-4 py-2">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <div className="flex min-w-0 flex-1 items-center gap-2">
+            <div className="flex min-w-[10rem] flex-1 items-center gap-2">
               <SongMark songId={song.id} />
               <h1 className="min-w-0 shrink truncate text-lg font-semibold">{song.title}</h1>
               {author && <p className="min-w-0 shrink-[2] truncate text-sm text-muted-foreground">{author}</p>}
@@ -1133,8 +1165,8 @@ export function SongView() {
                   Versiones ({song.draftUsers})
                 </Link>
               )}
-              {!headerOpen && transposer(true)}
             </div>
+            {!headerOpen && transposer(true)}
             {toolbarFloat}
           </div>
           {headerOpen && transposer(false)}
@@ -1589,7 +1621,8 @@ export function SongView() {
                         spelling={spelling}
                         slashAsDegree={slashAsDegree}
                         semitones={semitones}
-                        songKey={(chart ?? song).key}
+                        songKey={songKey}
+                        parallel={parallel}
                         visible={settings.visibleNotes}
                         openNote={openNote}
                         onToggle={setOpenNote}
@@ -2041,6 +2074,7 @@ function kindEdge(kind: PartKind): string {
 function widestLineCh(
   blocks: DisplayBlock[],
   songKey: string,
+  parallel: boolean,
   semitones: number,
   spelling: ViewSettings['spelling'],
   slashAsDegree: boolean,
@@ -2051,7 +2085,7 @@ function widestLineCh(
       const placed = placeChords(
         line.chords.map((chord) => ({
           ...chord,
-          name: formatChord(chord.raw, songKey, semitones, spelling, slashAsDegree),
+          name: displayChord(chord.raw, songKey, parallel, semitones, spelling, slashAsDegree),
         })),
       )
       const lyric = line.lyric == null ? 0 : displayLyric(line.lyric).trimEnd().length

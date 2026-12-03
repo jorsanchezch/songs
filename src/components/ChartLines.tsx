@@ -1,4 +1,4 @@
-import { formatChord } from '@/lib/chords'
+import { displayChord } from '@/lib/chords'
 import { displayLyric, type DisplayBlock } from '@/lib/display'
 import type { ViewSettings } from '@/lib/settings'
 import { NOTE_LABEL, type NoteType, type SongNote } from '@/lib/types'
@@ -65,6 +65,7 @@ export function ChartRow({
   slashAsDegree = false,
   semitones,
   songKey,
+  parallel = false,
   visible,
   openNote,
   onToggle,
@@ -80,7 +81,9 @@ export function ChartRow({
   /** On guitar, hide the slash bass and keep the chord. Spelling still chooses letters or degrees. */
   slashAsDegree?: boolean
   semitones: number
+  /** Written key. `parallel` rewrites chords into the other mode before display. */
   songKey: string
+  parallel?: boolean
   visible: NoteType[]
   openNote: string | null
   onToggle: (id: string | null) => void
@@ -99,7 +102,7 @@ export function ChartRow({
   const placed = placeChords(
     line.chords.map((chord) => ({
       ...chord,
-      name: formatChord(chord.raw, songKey, semitones, spelling, slashAsDegree),
+      name: displayChord(chord.raw, songKey, parallel, semitones, spelling, slashAsDegree),
     })),
   )
   const chordsShown = showChords && placed.items.length > 0

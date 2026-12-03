@@ -15,6 +15,8 @@ export type ViewSettings = {
   fold: FoldMode
   visibleNotes: NoteType[]
   semitones: Record<string, number>
+  /** Song ids shown in the parallel mode (C ↔ Cm). Absent means the written mode. */
+  parallel: Record<string, boolean>
   chordShapes: Record<string, Record<string, string>>
   instrument: InstrumentId
   /** Guitar charts: hide a slash chord's bass and keep the chord itself. */
@@ -35,10 +37,20 @@ const DEFAULTS: ViewSettings = {
   fold: 'full',
   visibleNotes: [...NOTE_TYPES],
   semitones: {},
+  parallel: {},
   chordShapes: {},
   instrument: DEFAULT_INSTRUMENT,
   slashAsDegree: true,
   viewportJumps: true,
+}
+
+function parallelMap(value: unknown): Record<string, boolean> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
+  const out: Record<string, boolean> = {}
+  for (const [key, item] of Object.entries(value)) {
+    if (item === true) out[key] = true
+  }
+  return out
 }
 
 function savedSpelling(value: unknown): Spelling {
@@ -63,7 +75,7 @@ function savedFold(parsed: { fold?: unknown; concise?: unknown }): FoldMode {
 export function loadSettings(): ViewSettings {
   try {
     const raw = localStorage.getItem(STORAGE)
-    if (!raw) return { ...DEFAULTS, visibleNotes: [...NOTE_TYPES], semitones: {}, chordShapes: {} }
+    if (!raw) return { ...DEFAULTS, visibleNotes: [...NOTE_TYPES], semitones: {}, parallel: {}, chordShapes: {} }
     const parsed = JSON.parse(raw) as Partial<ViewSettings> & { concise?: boolean }
     return {
       ...DEFAULTS,
@@ -72,6 +84,7 @@ export function loadSettings(): ViewSettings {
       showChords: true,
       visibleNotes: parsed.visibleNotes?.length ? parsed.visibleNotes : [...NOTE_TYPES],
       semitones: parsed.semitones ?? {},
+      parallel: parallelMap(parsed.parallel),
       chordShapes: parsed.chordShapes ?? {},
       fold: savedFold(parsed),
       instrument: isInstrument(parsed.instrument) ? parsed.instrument : DEFAULT_INSTRUMENT,
@@ -79,7 +92,7 @@ export function loadSettings(): ViewSettings {
       viewportJumps: parsed.viewportJumps !== false,
     }
   } catch {
-    return { ...DEFAULTS, visibleNotes: [...NOTE_TYPES], semitones: {}, chordShapes: {} }
+    return { ...DEFAULTS, visibleNotes: [...NOTE_TYPES], semitones: {}, parallel: {}, chordShapes: {} }
   }
 }
 

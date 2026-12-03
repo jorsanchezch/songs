@@ -916,8 +916,8 @@ async function listsAreSeed(sql: Sql): Promise<boolean> {
 }
 
 async function getPrefs(sql: Sql, user: User): Promise<Response> {
-  const row = await sql.get<{ semitones: string; chord_shapes: string }>(
-    `SELECT semitones, chord_shapes FROM user_prefs WHERE user_id = ?`,
+  const row = await sql.get<{ semitones: string; chord_shapes: string; parallel: string | null }>(
+    `SELECT semitones, chord_shapes, parallel FROM user_prefs WHERE user_id = ?`,
     [user.id],
   )
   if (!row) return json({ prefs: null })
@@ -925,20 +925,36 @@ async function getPrefs(sql: Sql, user: User): Promise<Response> {
     prefs: {
       semitones: semitoneMap(parseJson(row.semitones)),
       chordShapes: shapeMap(parseJson(row.chord_shapes)),
+      parallel: flagMap(parseJson(row.parallel ?? '{}')),
     },
   })
 }
 
 async function putPrefs(sql: Sql, user: User, request: Request): Promise<Response> {
-  const body = await readJson<{ semitones?: unknown; chordShapes?: unknown }>(request)
+  const body = await readJson<{ semitones?: unknown; chordShapes?: unknown; parallel?: unknown }>(request)
   const semitones = semitoneMap(body.semitones)
   const chordShapes = shapeMap(body.chordShapes)
+  const parallel = body.parallel === undefined ? null : flagMap(body.parallel)
+  if (parallel == null) {
+    await sql.run(
+      `INSERT INTO user_prefs (user_id, semitones, chord_shapes) VALUES (?, ?, ?)
+       ON CONFLICT(user_id) DO UPDATE SET semitones = excluded.semitones, chord_shapes = excluded.chord_shapes`,
+      [user.id, JSON.stringify(semitones), JSON.stringify(chordShapes)],
+    )
+    const stored = await sql.get<{ parallel: string | null }>(
+      `SELECT parallel FROM user_prefs WHERE user_id = ?`,
+      [user.id],
+    )
+    return json({
+      prefs: { semitones, chordShapes, parallel: flagMap(parseJson(stored?.parallel ?? '{}')) },
+    })
+  }
   await sql.run(
-    `INSERT INTO user_prefs (user_id, semitones, chord_shapes) VALUES (?, ?, ?)
-     ON CONFLICT(user_id) DO UPDATE SET semitones = excluded.semitones, chord_shapes = excluded.chord_shapes`,
-    [user.id, JSON.stringify(semitones), JSON.stringify(chordShapes)],
+    `INSERT INTO user_prefs (user_id, semitones, chord_shapes, parallel) VALUES (?, ?, ?, ?)
+     ON CONFLICT(user_id) DO UPDATE SET semitones = excluded.semitones, chord_shapes = excluded.chord_shapes, parallel = excluded.parallel`,
+    [user.id, JSON.stringify(semitones), JSON.stringify(chordShapes), JSON.stringify(parallel)],
   )
-  return json({ prefs: { semitones, chordShapes } })
+  return json({ prefs: { semitones, chordShapes, parallel } })
 }
 
 function normalizeDays(days: number[] | undefined): number[] {
@@ -962,6 +978,15 @@ function semitoneMap(value: unknown): Record<string, number> {
   const out: Record<string, number> = {}
   for (const [key, item] of Object.entries(value)) {
     if (typeof item === 'number' && Number.isFinite(item)) out[key] = item
+  }
+  return out
+}
+
+function flagMap(value: unknown): Record<string, boolean> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
+  const out: Record<string, boolean> = {}
+  for (const [key, item] of Object.entries(value)) {
+    if (item === true) out[key] = true
   }
   return out
 }

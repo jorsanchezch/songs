@@ -35,6 +35,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         saveSettings({
           ...settings,
           semitones: prefs.prefs.semitones,
+          parallel: prefs.prefs.parallel ?? {},
           chordShapes: prefs.prefs.chordShapes,
         })
       }

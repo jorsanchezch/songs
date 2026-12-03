@@ -413,16 +413,17 @@ export function importLocal(body: {
   return request('/api/import-local', { method: 'POST', body })
 }
 
-export function getPrefs(): Promise<{
-  prefs: { semitones: Record<string, number>; chordShapes: Record<string, Record<string, string>> } | null
-}> {
+export type UserPrefs = {
+  semitones: Record<string, number>
+  chordShapes: Record<string, Record<string, string>>
+  parallel: Record<string, boolean>
+}
+
+export function getPrefs(): Promise<{ prefs: UserPrefs | null }> {
   return request('/api/prefs')
 }
 
-export function putPrefs(body: {
-  semitones: Record<string, number>
-  chordShapes: Record<string, Record<string, string>>
-}): Promise<{ prefs: { semitones: Record<string, number>; chordShapes: Record<string, Record<string, string>> } }> {
+export function putPrefs(body: UserPrefs): Promise<{ prefs: UserPrefs }> {
   return request('/api/prefs', { method: 'PUT', body })
 }
 
