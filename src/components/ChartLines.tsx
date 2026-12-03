@@ -81,7 +81,7 @@ export function ChartRow({
   /** On guitar, hide the slash bass and keep the chord. Spelling still chooses letters or degrees. */
   slashAsDegree?: boolean
   semitones: number
-  /** Written key. `parallel` rewrites chords into the other mode before display. */
+  /** Written key. `parallel` numbers the same chords from the relative tonic. */
   songKey: string
   parallel?: boolean
   visible: NoteType[]

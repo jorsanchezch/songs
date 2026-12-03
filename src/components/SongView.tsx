@@ -1120,7 +1120,7 @@ export function SongView() {
       </Button>
     </div>
     {written.valid && (
-      <span title="Pasa la canción a su paralelo mayor o menor. El tónico se queda.">
+      <span title="Lee los mismos acordes en el relativo. El 1 menor pasa a ser el 6.">
         <Segmented
           size="sm"
           aria-label="Modo"

@@ -79,139 +79,34 @@ export function transposeKeyName(key: string, semitones: number): string {
   return parsed.minor ? `${name}m` : name
 }
 
-/** Same tonic, the other mode. C becomes Cm; Am becomes A. */
-export function parallelKeyName(key: string): string {
+/** Relative key. Bm becomes D; D becomes Bm. The pitches do not move. */
+export function relativeKeyName(key: string): string {
   const parsed = parseKey(key)
   if (!parsed.valid) return key.trim()
   const minor = !parsed.minor
-  const name = spellPitch(parsed.pc, prefersFlats(parsed.pc, minor))
+  const pc = mod12(parsed.pc + (parsed.minor ? 3 : -3))
+  const name = spellPitch(pc, prefersFlats(pc, minor))
   return minor ? `${name}m` : name
 }
 
 /**
- * Rewrite one chord into the parallel mode of `key`.
- * Scale degrees 3, 6 and 7 move by a semitone; the tonic stays.
- * The chart itself is unchanged — this is only for display.
+ * Letters, degrees, and transpose.
+ * `relative` reads the same chords in the relative key: the minor 1 becomes the 6.
  */
-export function parallelChord(raw: string, key: string): string {
-  const parsed = parseKey(key)
-  if (!parsed.valid) return raw.trim()
-  const chord = splitChord(raw)
-  const rootPc = pitchClass(chord.root)
-  if (rootPc == null) return chord.raw
-  const flats = prefersFlats(parsed.pc, !parsed.minor)
-  const newRoot = modeShift(rootPc, parsed.pc, parsed.minor)
-  const intervals = qualityIntervals(chord.quality)
-  let quality = chord.quality
-  if (intervals) {
-    const tones = intervals.map((interval) => modeShift(mod12(rootPc + interval), parsed.pc, parsed.minor))
-    const relative = tones.map((tone) => mod12(tone - newRoot))
-    const matched = qualityByIntervals(relative)
-    if (matched != null) quality = matched
-  }
-  let text = `${spellPitch(newRoot, flats)}${quality}`
-  if (chord.bass) {
-    const bassPc = pitchClass(chord.bass)
-    text +=
-      bassPc == null
-        ? `/${chord.bass}${chord.bassQuality}`
-        : `/${spellPitch(modeShift(bassPc, parsed.pc, parsed.minor), flats)}${chord.bassQuality}`
-  }
-  return text
-}
-
-/** Letters, degrees, and transpose, after an optional parallel-mode rewrite. */
 export function displayChord(
   raw: string,
   writtenKey: string,
-  parallel: boolean,
+  relative: boolean,
   semitones: number,
   spelling: Spelling,
   slashAsDegree = false,
 ): string {
-  const key = parallel ? parallelKeyName(writtenKey) : writtenKey
-  const symbol = parallel ? parallelChord(raw, writtenKey) : raw
-  return formatChord(symbol, key, semitones, spelling, slashAsDegree)
+  const key = relative ? relativeKeyName(writtenKey) : writtenKey
+  return formatChord(raw, key, semitones, spelling, slashAsDegree)
 }
 
-export function displayKeyName(writtenKey: string, parallel: boolean, semitones: number): string {
-  return transposeKeyName(parallel ? parallelKeyName(writtenKey) : writtenKey, semitones)
-}
-
-/** Major → minor lowers 3, 6 and 7. Minor → major raises b3, b6 and b7. */
-function modeShift(pc: number, tonic: number, fromMinor: boolean): number {
-  const rel = mod12(pc - tonic)
-  if (fromMinor) {
-    if (rel === 3 || rel === 8 || rel === 10) return mod12(pc + 1)
-    return pc
-  }
-  if (rel === 4 || rel === 9 || rel === 11) return mod12(pc - 1)
-  return pc
-}
-
-const QUALITY_INTERVALS: Record<string, number[]> = {
-  '': [0, 4, 7],
-  m: [0, 3, 7],
-  '7': [0, 4, 7, 10],
-  maj7: [0, 4, 7, 11],
-  m7: [0, 3, 7, 10],
-  m7b5: [0, 3, 6, 10],
-  dim: [0, 3, 6],
-  aug: [0, 4, 8],
-  sus4: [0, 5, 7],
-  sus2: [0, 2, 7],
-  '5': [0, 7],
-  '6': [0, 4, 7, 9],
-  m6: [0, 3, 7, 9],
-  add9: [0, 2, 4, 7],
-  madd9: [0, 2, 3, 7],
-  '9': [0, 2, 4, 7, 10],
-  maj9: [0, 2, 4, 7, 11],
-  m9: [0, 2, 3, 7, 10],
-  '7sus4': [0, 5, 7, 10],
-  m11: [0, 3, 5, 7, 10],
-}
-
-const INTERVAL_QUALITY = new Map<string, string>(
-  Object.entries(QUALITY_INTERVALS).map(([quality, intervals]) => [intervalKey(intervals), quality]),
-)
-
-function intervalKey(intervals: number[]): string {
-  return [...intervals].sort((a, b) => a - b).join(',')
-}
-
-function qualityByIntervals(intervals: number[]): string | null {
-  return INTERVAL_QUALITY.get(intervalKey(intervals)) ?? null
-}
-
-function qualityIntervals(quality: string): number[] | null {
-  const name = canonicalQuality(quality)
-  if (name == null) return null
-  return QUALITY_INTERVALS[name] ?? null
-}
-
-function canonicalQuality(quality: string): string | null {
-  if (quality === '' || quality === 'maj') return ''
-  if (quality === 'm' || quality === 'min') return 'm'
-  if (quality === '7') return '7'
-  if (quality === '7M' || quality === 'maj7' || quality === 'M7') return 'maj7'
-  if (quality === 'm7') return 'm7'
-  if (quality === 'm7b5' || quality === 'ø' || quality === 'm7(b5)') return 'm7b5'
-  if (quality === 'dim' || quality === '°') return 'dim'
-  if (quality === 'aug' || quality === '+') return 'aug'
-  if (quality === '4' || quality === 'sus4') return 'sus4'
-  if (quality === '2' || quality === 'sus2') return 'sus2'
-  if (quality === '5') return '5'
-  if (quality === '6') return '6'
-  if (quality === 'm6') return 'm6'
-  if (quality === 'add9') return 'add9'
-  if (quality === 'madd9' || quality === 'm(add9)') return 'madd9'
-  if (quality === '9' || quality === '7(9)') return '9'
-  if (quality === '7M(9)' || quality === 'maj9') return 'maj9'
-  if (quality === 'm9') return 'm9'
-  if (quality === '7sus4') return '7sus4'
-  if (quality === 'm7(11)' || quality === 'm11') return 'm11'
-  return null
+export function displayKeyName(writtenKey: string, relative: boolean, semitones: number): string {
+  return transposeKeyName(relative ? relativeKeyName(writtenKey) : writtenKey, semitones)
 }
 
 type SplitChord = {

@@ -1,7 +1,7 @@
 import { readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { displayChord, formatChord, parallelChord, parallelKeyName, transposeChordSymbol, transposeKeyName } from '../src/lib/chords.ts'
+import { displayChord, displayKeyName, formatChord, relativeKeyName, transposeChordSymbol, transposeKeyName } from '../src/lib/chords.ts'
 import { applyEditingKey, applyOriginalKey, foldComposerIntoArtist, normalizeKeyText } from '../src/lib/draftSong.ts'
 import { keyChoices } from '../src/lib/theory.ts'
 import { blocksFor, headerChips, headerChipText, partKind } from '../src/lib/display.ts'
@@ -99,24 +99,17 @@ assert(formatChord('E7M(9)', 'E', 0, 'degrees') === '1maj9', 'degree maj9')
 assert(formatChord('Bb', 'F', 0, 'degrees') === '4', 'degree Bb in F')
 assert(formatChord('C9', 'G', 0, 'degrees') === '4(9)', 'degree plain number')
 assert(formatChord('E', 'E', 2, 'letters') === 'F#', 'transpose E up 2')
-assert(parallelKeyName('C') === 'Cm' && parallelKeyName('Am') === 'A', 'parallel key keeps the tonic')
-assert(parallelKeyName('F#') === 'F#m' && parallelKeyName('Bbm') === 'Bb', 'parallel key spelling')
-assert(
-  ['C', 'Dm', 'Em', 'F', 'G', 'Am', 'Bdim'].map((chord) => parallelChord(chord, 'C')).join(' ') ===
-    'Cm Ddim Eb Fm Gm Ab Bb',
-  'C major triads become C natural minor',
-)
-assert(parallelChord('G7', 'C') === 'Gm7' && parallelChord('Cmaj7', 'C') === 'Cm7', 'C major sevenths')
-assert(parallelChord('Am7', 'C') === 'Abmaj7' && parallelChord('C/E', 'C') === 'Cm/Eb', 'sixth and slash')
-assert(parallelChord('Gsus4', 'C') === 'Gsus4' && parallelChord('D/F#', 'G') === 'Dm/F', 'sus and first inversion')
-assert(parallelChord('F', 'Am') === 'F#m' && parallelChord('Am', 'Am') === 'A', 'A minor to A major')
-assert(
-  ['Cm', 'Ddim', 'Eb', 'Fm', 'Gm', 'Ab', 'Bb'].map((chord) => parallelChord(chord, 'Cm')).join(' ') ===
-    'C Dm Em F G Am Bdim',
-  'parallel minor returns to major',
-)
-assert(displayChord('Am', 'C', true, 2, 'letters') === 'Bb', 'parallel then transpose')
-assert(displayChord('G', 'C', true, 0, 'degrees') === '5m', 'parallel degrees use the new mode')
+assert(relativeKeyName('Bm') === 'D' && relativeKeyName('D') === 'Bm', 'Bm and D are relatives')
+assert(relativeKeyName('Am') === 'C' && relativeKeyName('F#m') === 'A', 'relative majors')
+assert(relativeKeyName('Bbm') === 'Db' && relativeKeyName('Eb') === 'Cm', 'relative spelling')
+assert(displayKeyName('Bm', true, 0) === 'D', 'relative key label')
+assert(displayChord('Bm', 'Bm', true, 0, 'degrees') === '6m', 'minor 1 is the 6 of the relative major')
+assert(displayChord('Bm', 'Bm', true, 0, 'both') === '6(Bm)', 'both keeps the chord and shows the sixth')
+assert(displayChord('Bm', 'Bm', true, 0, 'letters') === 'Bm', 'relative mode does not change the chord')
+assert(displayChord('D', 'Bm', true, 0, 'degrees') === '1', 'the relative major tonic is 1')
+assert(displayChord('D', 'D', true, 0, 'degrees') === 'b3', 'major 1 is the b3 of the relative minor')
+assert(displayChord('Bm', 'Bm', true, 2, 'letters') === 'C#m', 'relative mode still transposes')
+assert(displayChord('Bm', 'Bm', true, 2, 'degrees') === '6m', 'the sixth stays when transposed')
 assert(transposeKeyName('E', 2) === 'F#', 'key E up 2')
 assert(transposeKeyName('F', -1) === 'E', 'key F down 1')
 assert(formatChord('E/G#', 'E', 2, 'degrees') === '1/3', 'degrees stay when transposed')

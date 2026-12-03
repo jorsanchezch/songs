@@ -15,7 +15,7 @@ export type ViewSettings = {
   fold: FoldMode
   visibleNotes: NoteType[]
   semitones: Record<string, number>
-  /** Song ids shown in the parallel mode (C ↔ Cm). Absent means the written mode. */
+  /** Song ids read in the relative key (Bm ↔ D). Absent means the written key. */
   parallel: Record<string, boolean>
   chordShapes: Record<string, Record<string, string>>
   instrument: InstrumentId
