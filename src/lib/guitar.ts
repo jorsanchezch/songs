@@ -110,6 +110,18 @@ const MOVABLE: Record<string, { openPc: number; frets: number[] }[]> = {
 
 const BASE: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
 
+/** Standard tuning, low E on the left, matching `frets`. */
+const GUITAR_STRINGS = [4, 9, 2, 7, 11, 4]
+
+/** True where a fretted or open string sounds the chord root. */
+export function rootsOnStrings(frets: number[], root: number): boolean[] {
+  const pc = ((root % 12) + 12) % 12
+  return frets.map((fret, index) => {
+    const open = GUITAR_STRINGS[index]
+    return fret >= 0 && open != null && (open + fret) % 12 === pc
+  })
+}
+
 export function diagramFor(chordName: string, shapeId?: string): Diagram | null {
   const shapes = shapesFor(chordName)
   if (!shapes.length) return null

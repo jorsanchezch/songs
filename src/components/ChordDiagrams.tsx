@@ -1,6 +1,16 @@
 import { useState } from 'react'
-import { diagramFor, shapesFor, type Diagram } from '@/lib/guitar'
+import { diagramFor, rootsOnStrings, shapesFor, type Diagram } from '@/lib/guitar'
+import { chordTones } from '@/lib/voicing'
 import { cn } from '@/lib/utils'
+
+/** Light center on a chord tone. That dot is the root. */
+export function RootMark({ cx, cy, r = 2.2 }: { cx: number; cy: number; r?: number }) {
+  return (
+    <circle cx={cx} cy={cy} r={r} className="fill-background">
+      <title>Fundamental</title>
+    </circle>
+  )
+}
 
 export function ChordDiagram({ diagram, size = 'sm' }: { diagram: Diagram; size?: 'sm' | 'lg' }) {
   const left = 18
@@ -9,6 +19,17 @@ export function ChordDiagram({ diagram, size = 'sm' }: { diagram: Diagram; size?
   const gapY = 14
   const rows = 4
   const barre = barreSpan(diagram.frets)
+  const root = chordTones(diagram.name)?.root
+  const roots = root == null ? diagram.frets.map(() => false) : rootsOnStrings(diagram.frets, root)
+
+  function dotAt(index: number, fret: number): { x: number; y: number } | null {
+    const x = left + index * gapX
+    if (fret === 0) return { x, y: 12 }
+    if (fret < 0) return null
+    const offset = fret - diagram.startFret
+    if (offset < 0 || offset >= rows) return null
+    return { x, y: top + offset * gapY + gapY / 2 }
+  }
 
   return (
     <figure className={cn('shrink-0 text-center', size === 'lg' ? 'w-[5.6rem]' : 'w-[4.6rem]')}>
@@ -19,7 +40,7 @@ export function ChordDiagram({ diagram, size = 'sm' }: { diagram: Diagram; size?
         viewBox="0 0 78 96"
         className={cn('mt-1 w-full', size === 'lg' ? 'h-[6.6rem]' : 'h-[5.4rem]')}
         role="img"
-        aria-label={diagram.name}
+        aria-label={`${diagram.name}, fundamental marcada`}
       >
         {diagram.frets.map((fret, index) => {
           const x = left + index * gapX
@@ -31,8 +52,18 @@ export function ChordDiagram({ diagram, size = 'sm' }: { diagram: Diagram; size?
             )
           }
           if (fret === 0) {
+            const marked = roots[index]
             return (
-              <circle key={index} cx={x} cy="12" r="3.5" className="fill-none stroke-foreground" strokeWidth="1.2" />
+              <g key={index}>
+                <circle
+                  cx={x}
+                  cy="12"
+                  r="3.5"
+                  className={marked ? 'fill-chart-chord' : 'fill-none stroke-foreground'}
+                  strokeWidth={marked ? 0 : 1.2}
+                />
+                {marked && <RootMark cx={x} cy={12} />}
+              </g>
             )
           }
           return null
@@ -77,17 +108,20 @@ export function ChordDiagram({ diagram, size = 'sm' }: { diagram: Diagram; size?
         {diagram.frets.map((fret, index) => {
           if (fret <= 0) return null
           if (barre && fret === barre.fret) return null
-          const offset = fret - diagram.startFret
-          if (offset < 0 || offset >= rows) return null
+          const dot = dotAt(index, fret)
+          if (!dot) return null
           return (
-            <circle
-              key={index}
-              cx={left + index * gapX}
-              cy={top + offset * gapY + gapY / 2}
-              r="4"
-              className="fill-chart-chord"
-            />
+            <g key={index}>
+              <circle cx={dot.x} cy={dot.y} r="4" className="fill-chart-chord" />
+              {roots[index] && <RootMark cx={dot.x} cy={dot.y} />}
+            </g>
           )
+        })}
+        {diagram.frets.map((fret, index) => {
+          if (!roots[index] || !barre || fret !== barre.fret) return null
+          const dot = dotAt(index, fret)
+          if (!dot) return null
+          return <RootMark key={`root-${index}`} cx={dot.x} cy={dot.y} />
         })}
       </svg>
     </figure>

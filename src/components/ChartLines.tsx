@@ -1,5 +1,7 @@
+import { ChordSymbol } from '@/components/ChordHover'
 import { displayChord } from '@/lib/chords'
 import { displayLyric, type DisplayBlock } from '@/lib/display'
+import type { InstrumentId } from '@/lib/instruments'
 import type { ViewSettings } from '@/lib/settings'
 import { NOTE_LABEL, type NoteType, type SongNote } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -73,6 +75,8 @@ export function ChartRow({
   showLyrics = true,
   playing = false,
   playingChord = null,
+  instrument,
+  chordShapes,
 }: {
   block: DisplayBlock
   lineIndex: number
@@ -95,6 +99,10 @@ export function ChartRow({
   playing?: boolean
   /** Playback is on this chord, by its index in the line. */
   playingChord?: number | null
+  /** Hovering a chord shows this instrument's chart. Drums have no chord chart. */
+  instrument?: InstrumentId
+  /** Chosen guitar shape ids, keyed by the letter chord name. */
+  chordShapes?: Record<string, string>
 }) {
   const line = block.section.lines[lineIndex]
   if (!line) return null
@@ -103,6 +111,7 @@ export function ChartRow({
     line.chords.map((chord) => ({
       ...chord,
       name: displayChord(chord.raw, songKey, parallel, semitones, spelling, slashAsDegree),
+      shape: displayChord(chord.raw, songKey, parallel, semitones, 'letters'),
     })),
   )
   const chordsShown = showChords && placed.items.length > 0
@@ -128,7 +137,11 @@ export function ChartRow({
                 const open = note ? openNote === key : false
                 return (
                   <span key={key} className="absolute top-0" style={{ left: `${left}ch` }}>
-                    <span
+                    <ChordSymbol
+                      name={item.name}
+                      shapeName={item.shape}
+                      instrument={instrument}
+                      shapeId={chordShapes?.[item.shape]}
                       className={cn(
                         '-ml-[0.28em] inline-block rounded-[0.3em] px-[0.28em] py-[0.14em] text-[0.72em] leading-none font-semibold whitespace-nowrap text-chart-chord transition-colors duration-150 motion-reduce:transition-none',
                         playing && playingChord === index
@@ -136,7 +149,6 @@ export function ChartRow({
                           : 'bg-chart-chord/15',
                       )}
                     >
-                      {item.name}
                       {note && (
                         <button
                           type="button"
@@ -146,7 +158,7 @@ export function ChartRow({
                           onClick={() => onToggle(open ? null : key)}
                         />
                       )}
-                    </span>
+                    </ChordSymbol>
                   </span>
                 )
               })}
@@ -235,14 +247,14 @@ export function wrapSegments(lyric: string | null, items: PlacedChord[], wrapAt?
 }
 
 export function placeChords(
-  chords: Array<{ raw: string; column: number; notes: SongNote[]; name: string }>,
+  chords: Array<{ raw: string; column: number; notes: SongNote[]; name: string; shape?: string }>,
 ) {
   let cursor = 0
   const items = chords.map((chord) => {
     const extra = chord.notes.length ? 1.4 : 0
     const left = Math.max(chord.column, cursor)
     cursor = left + chord.name.length * 0.72 + extra + 0.55
-    return { chord, name: chord.name, left }
+    return { chord, name: chord.name, shape: chord.shape ?? chord.name, left }
   })
   return { items, cursor }
 }

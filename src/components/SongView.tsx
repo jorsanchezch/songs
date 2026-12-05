@@ -1629,6 +1629,8 @@ export function SongView() {
                         wrapAt={wrapAt}
                         playing={playingLine === lineIndex}
                         playingChord={playingLine === lineIndex ? playingHere?.chordIndex : null}
+                        instrument={instrument}
+                        chordShapes={settings.chordShapes[song.id]}
                       />
                     </div>
                     )

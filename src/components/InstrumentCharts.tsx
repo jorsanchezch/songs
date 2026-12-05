@@ -1,5 +1,6 @@
-import { ChordStrip } from '@/components/ChordDiagrams'
-import type { InstrumentId } from '@/lib/instruments'
+import { ChordDiagram, ChordStrip, RootMark } from '@/components/ChordDiagrams'
+import { diagramFor } from '@/lib/guitar'
+import { isGuitar, type InstrumentId } from '@/lib/instruments'
 import { bassShape, chordTones } from '@/lib/voicing'
 
 const WHITE = [0, 2, 4, 5, 7, 9, 11, 0, 2, 4, 5, 7, 9, 11]
@@ -31,6 +32,37 @@ export function InstrumentCharts({
   return null
 }
 
+export function hasInstrumentChord(instrument: InstrumentId, name: string): boolean {
+  if (instrument === 'piano') return chordTones(name) != null
+  if (instrument === 'bass') return bassShape(name) != null
+  if (isGuitar(instrument)) return diagramFor(name) != null
+  return false
+}
+
+/** One chord chart for the instrument currently selected. */
+export function InstrumentChord({
+  instrument,
+  name,
+  shapeId,
+  size = 'sm',
+}: {
+  instrument: InstrumentId
+  name: string
+  shapeId?: string
+  size?: 'sm' | 'lg'
+}) {
+  if (instrument === 'piano') return <PianoChord name={name} />
+  if (instrument === 'bass') {
+    const shape = bassShape(name)
+    return shape ? <BassDiagram name={name} frets={shape.frets} startFret={shape.startFret} /> : null
+  }
+  if (isGuitar(instrument)) {
+    const diagram = diagramFor(name, shapeId)
+    return diagram ? <ChordDiagram diagram={diagram} size={size} /> : null
+  }
+  return null
+}
+
 function PianoStrip({ names }: { names: string[] }) {
   return (
     <div className="mb-4 rounded-xl border bg-card/70 px-3 py-2">
@@ -52,40 +84,46 @@ function PianoChord({ name }: { name: string }) {
   return (
     <figure className="shrink-0 text-center">
       <figcaption className="truncate text-xs font-semibold text-chart-chord">{name}</figcaption>
-      <svg viewBox={`0 0 ${width} ${height}`} className="mt-1 h-16 w-40" role="img" aria-label={`Piano ${name}`}>
+      <svg viewBox={`0 0 ${width} ${height}`} className="mt-1 h-16 w-40" role="img" aria-label={`Piano ${name}, fundamental marcada`}>
         {WHITE.map((pc, index) => {
           const on = chord?.tones.includes(pc)
           const root = chord?.root === pc
+          const x = index * keyW + 4
           return (
-            <rect
-              key={`w${index}`}
-              x={index * keyW + 4}
-              y="4"
-              width={keyW - 1}
-              height="62"
-              rx="1"
-              className={root ? 'fill-chart-chord' : on ? 'fill-primary' : undefined}
-              fill={root || on ? undefined : 'white'}
-              stroke="currentColor"
-              strokeWidth="1"
-            />
+            <g key={`w${index}`}>
+              <rect
+                x={x}
+                y="4"
+                width={keyW - 1}
+                height="62"
+                rx="1"
+                className={root ? 'fill-chart-chord' : on ? 'fill-primary' : undefined}
+                fill={root || on ? undefined : 'white'}
+                stroke="currentColor"
+                strokeWidth="1"
+              />
+              {root && <RootMark cx={x + (keyW - 1) / 2} cy={52} r={2.4} />}
+            </g>
           )
         })}
         {BLACK.map((pc, index) => {
           if (pc == null) return null
           const on = chord?.tones.includes(pc)
           const root = chord?.root === pc
+          const x = index * keyW + keyW - 2
           return (
-            <rect
-              key={`b${index}`}
-              x={index * keyW + keyW - 2}
-              y="4"
-              width="7"
-              height="36"
-              rx="1"
-              className={root ? 'fill-chart-chord' : on ? 'fill-primary' : undefined}
-              fill={root || on ? undefined : '#1c1917'}
-            />
+            <g key={`b${index}`}>
+              <rect
+                x={x}
+                y="4"
+                width="7"
+                height="36"
+                rx="1"
+                className={root ? 'fill-chart-chord' : on ? 'fill-primary' : undefined}
+                fill={root || on ? undefined : '#1c1917'}
+              />
+              {root && <RootMark cx={x + 3.5} cy={24} r={2} />}
+            </g>
           )
         })}
       </svg>
@@ -116,7 +154,7 @@ function BassDiagram({ name, frets, startFret }: { name: string; frets: number[]
   return (
     <figure className="w-[4.4rem] shrink-0 text-center">
       <figcaption className="truncate text-xs font-semibold text-chart-chord">{name}</figcaption>
-      <svg viewBox="0 0 78 90" className="mt-1 h-20 w-full" role="img" aria-label={`Bajo ${name}`}>
+      <svg viewBox="0 0 78 90" className="mt-1 h-20 w-full" role="img" aria-label={`Bajo ${name}, fundamental marcada`}>
         {startFret > 1 && (
           <text x="2" y={top + 10} className="fill-muted-foreground text-[10px]">
             {startFret}
@@ -145,28 +183,23 @@ function BassDiagram({ name, frets, startFret }: { name: string; frets: number[]
         ))}
         {frets.map((fret, string) => {
           if (fret < 0) return null
+          const x = left + string * gapX
           if (fret === 0) {
             return (
-              <circle
-                key={string}
-                cx={left + string * gapX}
-                cy="12"
-                r="3.5"
-                className="fill-none stroke-chart-chord"
-                strokeWidth="1.4"
-              />
+              <g key={string}>
+                <circle cx={x} cy="12" r="3.5" className="fill-chart-chord" />
+                <RootMark cx={x} cy={12} />
+              </g>
             )
           }
           const offset = fret - startFret
           if (offset < 0 || offset >= rows) return null
+          const y = top + offset * gapY + gapY / 2
           return (
-            <circle
-              key={string}
-              cx={left + string * gapX}
-              cy={top + offset * gapY + gapY / 2}
-              r="4"
-              className="fill-chart-chord"
-            />
+            <g key={string}>
+              <circle cx={x} cy={y} r="4" className="fill-chart-chord" />
+              <RootMark cx={x} cy={y} />
+            </g>
           )
         })}
       </svg>
