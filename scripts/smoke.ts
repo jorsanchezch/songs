@@ -698,6 +698,7 @@ assert(!seedDayListIsDue('2026-11-07', '2026-11-07'), 'seed archive is not due o
         'charts/Lindo lindo eres tú - Marcos Brunet:0',
         'charts/Agnus Dei - En Espiritu Y En Verdad:0',
         'charts/Abre mis ojos - Jesús Adrián Romero:-2',
+        'charts/Cuán Grande Es Dios - En Espiritu Y En Verdad:0',
       ].join('|'),
     `sunday songs ${sundayItems.map((item) => item.song_id).join('|')}`,
   )
@@ -720,7 +721,7 @@ assert(!seedDayListIsDue('2026-11-07', '2026-11-07'), 'seed archive is not due o
   const sundayParts = await db.get<{ n: number }>(
     `SELECT COUNT(*) AS n FROM songs WHERE id IN (SELECT song_id FROM setlist_items WHERE setlist_id = 'servicio-0') AND catalog_source LIKE '%youtube.com/watch%'`,
   )
-  assert(sundayParts?.n === 8, `every sunday song has a YouTube link ${sundayParts?.n}`)
+  assert(sundayParts?.n === 9, `every sunday song has a YouTube link ${sundayParts?.n}`)
   const saturdayList = await db.get<{ service_date: string; name: string }>(
     `SELECT service_date, name FROM setlists WHERE id = 'servicio-6'`,
   )

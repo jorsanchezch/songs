@@ -58,7 +58,7 @@ Yo quiero verte
 `,
 }
 
-const SONGS = [...PREVIOUS, ABRE_MIS_OJOS]
+export const SONGS = [...PREVIOUS, ABRE_MIS_OJOS]
 
 async function upsertCatalogSong(sql: Sql, song: { id: string; sourceText: string }): Promise<void> {
   const meta = chartMeta(song.sourceText, song.id)
