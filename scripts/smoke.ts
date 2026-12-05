@@ -13,7 +13,7 @@ import {
   usableJumpHeight,
   type ViewportNavStep,
 } from '../src/lib/viewportJumps.ts'
-import { diagramFor, shapesFor } from '../src/lib/guitar.ts'
+import { diagramFor, rootsOnStrings, shapesFor } from '../src/lib/guitar.ts'
 import { chartToCho, chartToSongMd, isBlockedPage, isPlainChordLine, songToMarkdown, wrapPlainChordLine } from '../src/lib/importChart.ts'
 import { shareLyrics } from '../server/lyrics.ts'
 import { copyChartMedia, shareChartMeta } from '../server/chartMedia.ts'
@@ -507,6 +507,11 @@ assert(!breaks.get('v')?.has(0) && !breaks.has('c'), 'first slice and unsplit pa
 const openC = diagramFor('C')
 assert(openC?.frets.join(',') === '-1,3,2,0,1,0', 'open C shape')
 assert(openC?.startFret === 1, 'open C starts at the nut')
+assert(
+  openC != null && rootsOnStrings(openC.frets, 0).join(',') === 'false,true,false,false,true,false',
+  'open C marks the C strings',
+)
+assert(rootsOnStrings([3, 2, 0, 0, 0, 3], 7).join(',') === 'true,false,false,true,false,true', 'open G marks the G strings')
 const barreF = diagramFor('F')
 assert(barreF?.frets[0] === 1 && barreF.frets[1] === 3, 'F barre')
 const slash = diagramFor('E/G#')
@@ -699,6 +704,36 @@ assert(!seedDayListIsDue('2026-11-07', '2026-11-07'), 'seed archive is not due o
     `SELECT COUNT(*) AS n FROM songs WHERE id IN (SELECT song_id FROM setlist_items WHERE setlist_id = 'servicio-0') AND catalog_source LIKE '%youtube.com/watch%'`,
   )
   assert(sundayParts?.n === 7, `every sunday song has a YouTube link ${sundayParts?.n}`)
+  const saturdayList = await db.get<{ service_date: string; name: string }>(
+    `SELECT service_date, name FROM setlists WHERE id = 'servicio-6'`,
+  )
+  assert(saturdayList?.service_date === '2026-12-05', `saturday list date ${saturdayList?.service_date}`)
+  assert(saturdayList?.name === 'Sábado (5 dic 2026)', `saturday list name ${saturdayList?.name}`)
+  const saturdayItems = await db.all<{ song_id: string; semitones: number }>(
+    `SELECT song_id, semitones FROM setlist_items WHERE setlist_id = 'servicio-6' ORDER BY position`,
+  )
+  assert(
+    saturdayItems.map((item) => `${item.song_id}:${item.semitones}`).join('|') ===
+      [
+        'charts/Vivo Estás - Hillsong Young & Free:5',
+        'charts/Soberano - Hillsong UNITED:-2',
+        'charts/A Ti Me Rindo - Hillsong Worship:5',
+        'charts/Sólo Cristo - Hillsong UNITED:-1',
+      ].join('|'),
+    `saturday songs ${saturdayItems.map((item) => `${item.song_id}:${item.semitones}`).join('|')}`,
+  )
+  const previousSaturday = await db.all<{ song_id: string; semitones: number }>(
+    `SELECT song_id, semitones FROM day_list_history_items WHERE history_id = 'historial-6-2026-11-07' ORDER BY position`,
+  )
+  assert(
+    previousSaturday.map((item) => `${item.song_id}:${item.semitones}`).join('|') ===
+      [
+        'charts/Aquí como en el cielo - Elevation Worship:4',
+        'charts/Padre Nuestro - Marcos Brunet:4',
+        'charts/Yeshua - Marcos Brunet:9',
+      ].join('|'),
+    'the previous saturday lineup stays in history',
+  )
 }
 {
   const wednesday = {

@@ -5,6 +5,7 @@ import { applySaturdayList20261107 } from './saturdayList20261107.ts'
 import { applyWednesdayList20261111 } from './wednesdayList20261111.ts'
 import { applyWednesdayList20261125 } from './wednesdayList20261125.ts'
 import { applySundayList20261206 } from './sundayList20261206.ts'
+import { applySaturdayList20261205 } from './saturdayList20261205.ts'
 import { serviceListTitle } from './serviceListTitle.ts'
 import type { CatalogFile } from './catalog.ts'
 import type { Sql, SqlValue } from './sql.ts'
@@ -51,6 +52,7 @@ export async function ensureSchema(sql: Sql): Promise<void> {
   await applyWednesdayList20261111(sql)
   await applyWednesdayList20261125(sql)
   await applySundayList20261206(sql)
+  await applySaturdayList20261205(sql)
   await syncEvergreenListTitles(sql)
 }
 
