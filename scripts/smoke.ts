@@ -2,6 +2,7 @@ import { readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { displayChord, displayKeyName, formatChord, relativeKeyName, transposeChordSymbol, transposeKeyName } from '../src/lib/chords.ts'
+import { matchesTypedSong } from '../src/lib/songQuery.ts'
 import { applyEditingKey, applyOriginalKey, foldComposerIntoArtist, normalizeKeyText } from '../src/lib/draftSong.ts'
 import { keyChoices } from '../src/lib/theory.ts'
 import { blocksFor, headerChips, headerChipText, partKind } from '../src/lib/display.ts'
@@ -79,6 +80,9 @@ const charts = (await readdir(parentCharts).catch(() => [] as string[])).some((n
 function assert(condition: unknown, message: string) {
   if (!condition) throw new Error(message)
 }
+
+assert(matchesTypedSong('Cuán Grande Es Dios', 'En Espiritu Y En Verdad', 'cuan grande'), 'typing a name ignores accents')
+assert(!matchesTypedSong('Rey Salvador', 'Hillsong en Español', 'cuan'), 'a different title stays hidden')
 
 const hosanna = parseChart(
   await readFile(path.join(charts, 'Hosanna - Hillsong en Español.cho'), 'utf8'),

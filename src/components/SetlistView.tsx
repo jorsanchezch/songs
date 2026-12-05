@@ -11,6 +11,7 @@ import { useSongs } from '@/hooks/useSongs'
 import { useUser } from '@/hooks/useUser'
 import { can } from '@/lib/access'
 import { displayKeyName } from '@/lib/chords'
+import { matchesTypedSong } from '@/lib/songQuery'
 import { loadSettings } from '@/lib/settings'
 import {
   addSetlistSong,
@@ -77,11 +78,8 @@ export function SetlistView() {
   const youtubeRun = useRef(false)
 
   const matches = useMemo(() => {
-    const needle = query.trim().toLocaleLowerCase('es')
-    if (!needle) return []
-    return songs
-      .filter((song) => `${song.title} ${song.artist}`.toLocaleLowerCase('es').includes(needle))
-      .slice(0, 40)
+    if (!query.trim()) return []
+    return songs.filter((song) => matchesTypedSong(song.title, song.artist, query)).slice(0, 40)
   }, [query, songs])
 
   useEffect(() => {
@@ -445,7 +443,7 @@ export function SetlistView() {
             aria-label="Buscar canción para la lista"
           />
           {matches.length > 0 && (
-            <ul className="absolute z-10 mt-1 max-h-[36rem] w-full overflow-auto rounded-lg border bg-card shadow-md">
+            <ul className="absolute z-40 mt-1 max-h-[36rem] w-full overflow-auto rounded-lg border bg-card shadow-md">
               {matches.map((song) => {
                 const checked = picked.includes(song.id)
                 return (

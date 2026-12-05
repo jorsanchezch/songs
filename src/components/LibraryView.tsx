@@ -16,6 +16,7 @@ import { Kbd, ShortcutLegend } from '@/components/KeyHint'
 import { SongMark } from '@/components/SongMark'
 import { Button } from '@/components/ui/button'
 import { Combobox } from '@/components/ui/combobox'
+import { foldQuery } from '@/lib/songQuery'
 import { Input } from '@/components/ui/input'
 import { Select, type SelectOption } from '@/components/ui/select'
 import { UserBadge } from '@/components/UserBadge'
@@ -65,9 +66,9 @@ export function LibraryView() {
     const filtered = songs.filter((song) => {
       if (artist && !artistMatches(song.artist, artist, artists)) return false
       if (keyName && song.key !== keyName) return false
-      const needle = query.trim().toLocaleLowerCase('es')
+      const needle = foldQuery(query.trim())
       if (!needle) return true
-      const haystack = `${song.title} ${song.artist} ${song.lyricsText}`.toLocaleLowerCase('es')
+      const haystack = foldQuery(`${song.title} ${song.artist} ${song.lyricsText}`)
       return haystack.includes(needle)
     })
     return [...filtered].sort((a, b) => compareSongs(a, b, sortOrder))
