@@ -697,13 +697,30 @@ assert(!seedDayListIsDue('2026-11-07', '2026-11-07'), 'seed archive is not due o
         'charts/Hermoso Dios - Lucas Conslie:0',
         'charts/Lindo lindo eres tú - Marcos Brunet:0',
         'charts/Agnus Dei - En Espiritu Y En Verdad:0',
+        'charts/Abre mis ojos - Jesús Adrián Romero:-2',
       ].join('|'),
     `sunday songs ${sundayItems.map((item) => item.song_id).join('|')}`,
+  )
+  const sundayHistory = await db.all<{ song_id: string; semitones: number }>(
+    `SELECT song_id, semitones FROM day_list_history_items WHERE history_id = 'historial-0-2026-12-06' ORDER BY position`,
+  )
+  assert(
+    sundayHistory.map((item) => `${item.song_id}:${item.semitones}`).join('|') ===
+      [
+        'charts/Cantaré de tu amor por siempre - Delirious:0',
+        'charts/Rey Salvador - Hillsong en Español:0',
+        'charts/Yo me rindo a Él - Jesús Adrián Romero:0',
+        'charts/Traigo mi perfume - Marcos Brunet:0',
+        'charts/Hermoso Dios - Lucas Conslie:0',
+        'charts/Lindo lindo eres tú - Marcos Brunet:0',
+        'charts/Agnus Dei - En Espiritu Y En Verdad:0',
+      ].join('|'),
+    'the previous sunday lineup stays in history',
   )
   const sundayParts = await db.get<{ n: number }>(
     `SELECT COUNT(*) AS n FROM songs WHERE id IN (SELECT song_id FROM setlist_items WHERE setlist_id = 'servicio-0') AND catalog_source LIKE '%youtube.com/watch%'`,
   )
-  assert(sundayParts?.n === 7, `every sunday song has a YouTube link ${sundayParts?.n}`)
+  assert(sundayParts?.n === 8, `every sunday song has a YouTube link ${sundayParts?.n}`)
   const saturdayList = await db.get<{ service_date: string; name: string }>(
     `SELECT service_date, name FROM setlists WHERE id = 'servicio-6'`,
   )
