@@ -45,7 +45,7 @@ import {
   uniqueId,
   usedSectionIds,
 } from '@/lib/draftSong'
-import { parseKey, transposeKeyName } from '@/lib/chords'
+import { chordFromDegree, formatChord, parseKey, transposeKeyName } from '@/lib/chords'
 import { getSongVersions } from '@/lib/api'
 import { useUser } from '@/hooks/useUser'
 import { isStaff } from '@/lib/access'
@@ -651,6 +651,7 @@ function SectionCard({
               {section.lines.map((line, index) => (
                 <LineCard
                   key={`${section.id}-${index}`}
+                  songKey={song.key}
                   line={line}
                   onChange={(next) =>
                     onChange({
@@ -678,12 +679,58 @@ function SectionCard({
   )
 }
 
+function DegreeField({
+  songKey,
+  raw,
+  onChord,
+}: {
+  songKey: string
+  raw: string
+  onChord: (raw: string) => void
+}) {
+  const ready = parseKey(songKey).valid
+  const shown = ready ? formatChord(raw, songKey, 0, 'degrees') : ''
+  const [text, setText] = useState(shown)
+  const [focused, setFocused] = useState(false)
+  useEffect(() => {
+    if (!focused) setText(shown)
+  }, [focused, shown])
+
+  return (
+    <input
+      value={focused ? text : shown}
+      aria-label="Grado"
+      title={
+        ready
+          ? 'Grado en el tono de edición. 4 en G escribe C.'
+          : 'Elige un tono de edición para escribir el grado.'
+      }
+      disabled={!ready}
+      placeholder="grado"
+      onFocus={() => {
+        setText(shown)
+        setFocused(true)
+      }}
+      onBlur={() => setFocused(false)}
+      onChange={(event) => {
+        const nextText = event.target.value
+        setText(nextText)
+        const next = chordFromDegree(nextText, songKey)
+        if (next && next !== raw) onChord(next)
+      }}
+      className="w-16 bg-transparent font-mono text-sm text-muted-foreground outline-none placeholder:text-muted-foreground/50 disabled:opacity-40"
+    />
+  )
+}
+
 function LineCard({
+  songKey,
   line,
   onChange,
   onMove,
   onRemove,
 }: {
+  songKey: string
   line: SongSection['lines'][number]
   onChange: (line: SongSection['lines'][number]) => void
   onMove: (direction: -1 | 1) => void
@@ -696,6 +743,16 @@ function LineCard({
       <div className="mb-2 flex flex-wrap gap-1">
         {line.chords.map((chord, index) => (
           <span key={`chord-${index}`} className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-1 py-0.5">
+            <DegreeField
+              songKey={songKey}
+              raw={chord.raw}
+              onChord={(raw) =>
+                onChange({
+                  ...line,
+                  chords: line.chords.map((item, itemIndex) => (itemIndex === index ? { ...item, raw } : item)),
+                })
+              }
+            />
             <input
               value={chord.raw}
               aria-label="Acorde"

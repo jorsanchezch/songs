@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, History, ListMusic, Plus, Settings, Trash2 } from 'lucide-react'
+import { ArrowLeft, History, ListMusic, Plus, RotateCcw, Settings, Trash2 } from 'lucide-react'
 import { Kbd } from '@/components/KeyHint'
 import { SongMark } from '@/components/SongMark'
 import { Button } from '@/components/ui/button'
@@ -14,9 +14,12 @@ import { ListMark, useListMarks, WeekdayMark } from '@/components/ListMark'
 import {
   createSetlist,
   evergreenStatus,
+  formatListDate,
   removeSetlist,
+  restoreDayList,
   serviceListName,
   songPath,
+  WEEKDAYS,
   type DayListHistory,
 } from '@/lib/setlists'
 import type { Song } from '@/lib/types'
@@ -118,14 +121,19 @@ export function SetlistsView() {
           history={history}
           songs={songs}
           songsStatus={songState.status}
+          canRestore={can(user, 'update')}
         />
-        <SetlistGroup lists={setlists.filter((list) => list.evergreen)} marks={marks} />
-        <SetlistGroup
-          lists={setlists.filter((list) => !list.evergreen)}
-          marks={marks}
-          empty="Todavía no hay otras listas."
-          allowDelete={can(user, 'delete')}
-        />
+        {!historyOpen && (
+          <>
+            <SetlistGroup lists={setlists.filter((list) => list.evergreen)} marks={marks} />
+            <SetlistGroup
+              lists={setlists.filter((list) => !list.evergreen)}
+              marks={marks}
+              empty="Todavía no hay otras listas."
+              allowDelete={can(user, 'delete')}
+            />
+          </>
+        )}
       </main>
     </div>
   )
@@ -136,32 +144,63 @@ function DayListHistoryPanel({
   history,
   songs,
   songsStatus,
+  canRestore,
 }: {
   open: boolean
   history: DayListHistory[]
   songs: Song[]
   songsStatus: 'loading' | 'error' | 'ready'
+  canRestore: boolean
 }) {
+  const [notice, setNotice] = useState('')
   const entries = [...history].sort((a, b) => b.serviceDate.localeCompare(a.serviceDate) || a.weekday - b.weekday)
   if (!open) return null
   return (
     <section id="historial-listas" aria-label="Historial de listas de servicio" className="flex flex-col gap-3">
       <p className="text-sm text-muted-foreground">
-        Se guarda al enviarla desde la lista, o al agregar una canción después del servicio, con la fecha y el orden de ese día.
+        Enviar una lista la vacía. Volver a usarla reemplaza lo que haya en ese día.
       </p>
+      {notice && <p className="text-sm text-muted-foreground">{notice}</p>}
       {entries.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">Todavía no hay listas de servicio cerradas.</p>
       ) : (
-        entries.map((entry) => (
+        entries.map((entry) => {
+          const day = WEEKDAYS.find((item) => item.id === entry.weekday)?.name ?? 'ese día'
+          return (
           <article key={entry.id} className="overflow-hidden rounded-xl border bg-card">
             <header className="flex items-center gap-3 border-b px-4 py-3">
               <WeekdayMark weekday={entry.weekday} />
-              <span className="min-w-0">
+              <span className="min-w-0 flex-1">
                 <span className="block font-medium">{historyTitle(entry.weekday, entry.serviceDate)}</span>
                 <span className="block text-sm text-muted-foreground">
                   {entry.items.length} {entry.items.length === 1 ? 'canción' : 'canciones'}
                 </span>
               </span>
+              {canRestore && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    if (
+                      !window.confirm(
+                        `¿Reemplazar la lista de ${day} con la del ${formatListDate(entry.serviceDate)}?`,
+                      )
+                    ) {
+                      return
+                    }
+                    const result = restoreDayList(entry.id)
+                    setNotice(
+                      result === 'restored'
+                        ? `Reemplacé la lista de ${day}.`
+                        : 'No está esa lista de servicio.',
+                    )
+                  }}
+                >
+                  <RotateCcw />
+                  Usar en la lista
+                </Button>
+              )}
             </header>
             <ol className="divide-y">
               {entry.items.map((item, index) => {
@@ -189,7 +228,8 @@ function DayListHistoryPanel({
               })}
             </ol>
           </article>
-        ))
+          )
+        })
       )}
     </section>
   )

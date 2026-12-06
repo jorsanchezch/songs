@@ -194,6 +194,41 @@ function letterChord(chord: SplitChord, semitones: number, flats: boolean): stri
   return text
 }
 
+const DEGREE_OFFSET: Record<string, number> = Object.fromEntries(DEGREE.map((name, offset) => [name, offset]))
+
+/**
+ * Chord symbol for a degree in `key`. `4` in G is C. `6m` in C is Am. `5(7)` in G is D7.
+ * Returns null while the degree or the key is incomplete.
+ */
+export function chordFromDegree(degree: string, key: string): string | null {
+  const parsed = parseKey(key)
+  if (!parsed.valid) return null
+  const trimmed = degree.trim()
+  const slash = trimmed.indexOf('/')
+  const rootText = slash < 0 ? trimmed : trimmed.slice(0, slash)
+  const bassText = slash < 0 ? undefined : trimmed.slice(slash + 1)
+  const root = parseDegreeToken(rootText)
+  if (!root) return null
+  if (bassText === '') return null
+  const bass = bassText == null ? null : parseDegreeToken(bassText)
+  if (bassText != null && !bass) return null
+  const flats = key.includes('b') ? true : key.includes('#') ? false : prefersFlats(parsed.pc, parsed.minor)
+  let text = `${spellPitch(mod12(parsed.pc + root.offset), flats)}${root.quality}`
+  if (bass) text += `/${spellPitch(mod12(parsed.pc + bass.offset), flats)}${bass.quality}`
+  return text
+}
+
+function parseDegreeToken(token: string): { offset: number; quality: string } | null {
+  const match = token.match(/^(b?[1-7])(.*)$/)
+  const name = match?.[1]
+  if (!name) return null
+  const offset = DEGREE_OFFSET[name]
+  if (offset == null) return null
+  const rest = match?.[2] ?? ''
+  const wrapped = rest.match(/^\((.*)\)$/)
+  return { offset, quality: wrapped ? (wrapped[1] ?? '') : rest }
+}
+
 function degreeChord(chord: SplitChord, tonic: number): string {
   const rootPc = pitchClass(chord.root)
   if (rootPc == null) return chord.raw

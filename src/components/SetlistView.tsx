@@ -419,9 +419,9 @@ export function SetlistView() {
                   disabled={list.items.length === 0}
                   onClick={() => {
                     const result = archiveDayList(list.id)
-                    if (result === 'saved') setHistoryNote('Guardé esta lista en el historial.')
-                    else if (result === 'updated') setHistoryNote('Actualicé el historial de ese día.')
-                    else if (result === 'already') setHistoryNote('Esa fecha ya está en el historial.')
+                    if (result === 'saved') setHistoryNote('La guardé en el historial y vacié la lista.')
+                    else if (result === 'updated') setHistoryNote('Actualicé el historial de ese día y vacié la lista.')
+                    else if (result === 'already') setHistoryNote('Esa fecha ya estaba en el historial. Vacié la lista.')
                     else setHistoryNote('Esta lista no tiene canciones para el historial.')
                   }}
                 >

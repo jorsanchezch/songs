@@ -1,7 +1,7 @@
 import { readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { displayChord, displayKeyName, formatChord, relativeKeyName, transposeChordSymbol, transposeKeyName } from '../src/lib/chords.ts'
+import { chordFromDegree, displayChord, displayKeyName, formatChord, relativeKeyName, transposeChordSymbol, transposeKeyName } from '../src/lib/chords.ts'
 import { matchesTypedSong } from '../src/lib/songQuery.ts'
 import { applyEditingKey, applyOriginalKey, foldComposerIntoArtist, normalizeKeyText } from '../src/lib/draftSong.ts'
 import { keyChoices } from '../src/lib/theory.ts'
@@ -19,12 +19,14 @@ import { chartToCho, chartToSongMd, isBlockedPage, isPlainChordLine, songToMarkd
 import { shareLyrics } from '../server/lyrics.ts'
 import { copyChartMedia, shareChartMeta } from '../server/chartMedia.ts'
 import {
+  clearedServiceList,
   closeRotatedDayList,
   dayListHistoryEntry,
   dayListIsDue,
   nextServiceDate,
   planEvergreenAdd,
   rememberClosedDayList,
+  replaceListWithHistory,
   serviceListName,
 } from '../src/lib/setlists.ts'
 import { archiveReplacedDayList, churchToday, dayListIsDue as seedDayListIsDue } from '../server/dayListArchive.ts'
@@ -103,6 +105,20 @@ assert(formatChord('G#4', 'E', 0, 'degrees') === '3sus4', 'degree sus')
 assert(formatChord('E7M(9)', 'E', 0, 'degrees') === '1maj9', 'degree maj9')
 assert(formatChord('Bb', 'F', 0, 'degrees') === '4', 'degree Bb in F')
 assert(formatChord('C9', 'G', 0, 'degrees') === '4(9)', 'degree plain number')
+assert(chordFromDegree('4', 'G') === 'C', 'degree 4 in G is C')
+assert(chordFromDegree('6m', 'C') === 'Am', 'degree 6m in C is Am')
+assert(chordFromDegree('5(7)', 'G') === 'D7', 'degree 5(7) in G is D7')
+assert(chordFromDegree('1/3', 'C') === 'C/E', 'degree slash in C is C/E')
+assert(chordFromDegree('4(9)', 'G') === 'C9', 'a numbered quality comes out of the parentheses')
+assert(chordFromDegree('6m11', 'E') === 'C#m11', 'degree 6m11 in E is C#m11')
+assert(chordFromDegree('b7', 'F') === 'Eb', 'b7 in F is Eb')
+assert(chordFromDegree('b3', 'Am') === 'C', 'b3 in Am is C')
+assert(chordFromDegree('2', 'E') === 'F#', 'degree 2 in E is F#')
+assert(chordFromDegree('5(7)/3', 'G') === 'D7/B', 'degree slash keeps the quality on the root')
+assert(chordFromDegree('1/', 'G') == null, 'a half-written slash degree waits')
+assert(chordFromDegree('b', 'G') == null, 'an unfinished degree waits')
+assert(chordFromDegree('4', '') == null, 'a degree needs a key')
+assert(formatChord(chordFromDegree('4', 'Bb') ?? '', 'Bb', 0, 'degrees') === '4', 'a written degree reads back as that degree')
 assert(formatChord('E', 'E', 2, 'letters') === 'F#', 'transpose E up 2')
 assert(relativeKeyName('Bm') === 'D' && relativeKeyName('D') === 'Bm', 'Bm and D are relatives')
 assert(relativeKeyName('Am') === 'C' && relativeKeyName('F#m') === 'A', 'relative majors')
@@ -821,6 +837,34 @@ assert(
     friday,
   ) == null,
   'an empty day list has no history entry',
+)
+const cleared = clearedServiceList(
+  {
+    id: 'servicio-6',
+    name: 'Sábado (17 oct 2026)',
+    items: [{ songId: 'a', semitones: 2 }],
+    evergreen: { weekday: 6, serviceDate: '2026-10-17' },
+  },
+  sunday,
+)
+assert(cleared.items.length === 0 && cleared.evergreen?.serviceDate == null, 'sending a list to history empties it')
+assert(cleared.name === 'Sábado (24 oct 2026)', 'an emptied Saturday looks ahead to the next one')
+const restored = replaceListWithHistory(
+  { ...cleared, items: [{ songId: 'z', semitones: 0 }] },
+  { id: 'historial-6-2026-10-17', weekday: 6, serviceDate: '2026-10-17', items: [{ songId: 'a', semitones: 2 }] },
+)
+assert(
+  restored.evergreen?.serviceDate === '2026-10-17' && restored.items.map((item) => `${item.songId}:${item.semitones}`).join() === 'a:2',
+  'a history entry replaces the weekday list',
+)
+assert(
+  replaceListWithHistory(restored, {
+    id: 'historial-3-2026-10-14',
+    weekday: 3,
+    serviceDate: '2026-10-14',
+    items: [{ songId: 'b', semitones: 0 }],
+  }).items[0]?.songId === 'a',
+  'another weekday does not replace this list',
 )
 assert(closed?.id === 'historial-6-2026-10-17' && closed.serviceDate === '2026-10-17', 'closed list keeps the day key')
 assert(closed?.items.map((item) => `${item.songId}:${item.semitones}`).join() === 'a:1,b:-2', 'closed list keeps song order')

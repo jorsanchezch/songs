@@ -200,6 +200,9 @@ const GROUPS: Group[] = [
       <>
         Pon el cursor en la letra y toca <Chip icon={Plus}>Acorde</Chip>: cae en esa letra.
       </>,
+      <>
+        El grado, como 4 o 6m, escribe el acorde de ese grado en el tono de edición. 4 en G queda en C.
+      </>,
       <>El número del acorde es la columna: el carácter de la letra donde suena. 0 es el inicio.</>,
       <>
         <Chip icon={ChevronLeft} /> <Chip icon={ChevronRight} /> mueven el acorde un carácter.

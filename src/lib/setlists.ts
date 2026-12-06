@@ -125,7 +125,29 @@ function sameDayListItems(left: SetlistItem[], right: SetlistItem[]): boolean {
   )
 }
 
-/** Copy the current evergreen lineup into historial. A later send replaces that same day. */
+/** The day list after it has been sent to historial: no songs, waiting for the next one. */
+export function clearedServiceList(list: Setlist, today = new Date()): Setlist {
+  if (!list.evergreen) return list
+  return {
+    ...list,
+    name: serviceListName(list.evergreen.weekday, null, today),
+    evergreen: { weekday: list.evergreen.weekday, serviceDate: null },
+    items: [],
+  }
+}
+
+/** Put a closed lineup back on its weekday, replacing whatever is there. */
+export function replaceListWithHistory(list: Setlist, entry: DayListHistory): Setlist {
+  if (list.evergreen?.weekday !== entry.weekday) return list
+  return {
+    ...list,
+    name: serviceListName(entry.weekday, entry.serviceDate),
+    evergreen: { weekday: entry.weekday, serviceDate: entry.serviceDate },
+    items: entry.items.map((item) => ({ songId: item.songId, semitones: item.semitones })),
+  }
+}
+
+/** Copy the current evergreen lineup into historial and empty that list. A later send replaces that same day. */
 export function archiveDayList(
   id: string,
   today = new Date(),
@@ -135,24 +157,31 @@ export function archiveDayList(
   const entry = dayListHistoryEntry(list, today)
   if (!entry) return 'empty'
   const existing = snapshot.history.find((item) => item.id === entry.id)
-  if (existing && sameDayListItems(existing.items, entry.items)) return 'already'
-  const history = existing
-    ? snapshot.history.map((item) => (item.id === entry.id ? entry : item))
-    : [...snapshot.history, entry]
-  const lists =
-    list.evergreen.serviceDate === entry.serviceDate
-      ? read()
-      : read().map((item) =>
-          item.id === id && item.evergreen
-            ? {
-                ...item,
-                name: serviceListName(item.evergreen.weekday, entry.serviceDate, today),
-                evergreen: { weekday: item.evergreen.weekday, serviceDate: entry.serviceDate },
-              }
-            : item,
-        )
-  write(lists, history)
+  const same = Boolean(existing && sameDayListItems(existing.items, entry.items))
+  const history = same
+    ? snapshot.history
+    : existing
+      ? snapshot.history.map((item) => (item.id === entry.id ? entry : item))
+      : [...snapshot.history, entry]
+  write(
+    read().map((item) => (item.id === id ? clearedServiceList(item, today) : item)),
+    history,
+  )
+  if (same) return 'already'
   return existing ? 'updated' : 'saved'
+}
+
+/** Replace the weekday list with a historial entry. */
+export function restoreDayList(historyId: string): 'restored' | 'missing' {
+  const entry = snapshot.history.find((item) => item.id === historyId)
+  if (!entry) return 'missing'
+  const lists = read()
+  if (!lists.some((list) => list.evergreen?.weekday === entry.weekday)) return 'missing'
+  write(
+    lists.map((list) => replaceListWithHistory(list, entry)),
+    snapshot.history,
+  )
+  return 'restored'
 }
 
 export function planEvergreenAdd(
