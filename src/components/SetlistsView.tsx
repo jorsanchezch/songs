@@ -147,7 +147,7 @@ function DayListHistoryPanel({
   return (
     <section id="historial-listas" aria-label="Historial de listas de servicio" className="flex flex-col gap-3">
       <p className="text-sm text-muted-foreground">
-        Se guarda al agregar una canción después del servicio, con la fecha y el orden de ese día.
+        Se guarda al enviarla desde la lista, o al agregar una canción después del servicio, con la fecha y el orden de ese día.
       </p>
       {entries.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">Todavía no hay listas de servicio cerradas.</p>

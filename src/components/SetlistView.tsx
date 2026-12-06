@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Check, ChevronDown, ChevronUp, GripVertical, ListMusic, ListVideo, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, Check, ChevronDown, ChevronUp, GripVertical, History, ListMusic, ListVideo, Plus, Trash2 } from 'lucide-react'
+import { DropdownMenu } from 'radix-ui'
 import { Kbd, ShortcutLegend } from '@/components/KeyHint'
 import { SongMark } from '@/components/SongMark'
 import { Button } from '@/components/ui/button'
@@ -15,6 +16,7 @@ import { matchesTypedSong } from '@/lib/songQuery'
 import { loadSettings } from '@/lib/settings'
 import {
   addSetlistSong,
+  archiveDayList,
   evergreenStatus,
   moveSetlistSong,
   neighborSong,
@@ -73,6 +75,7 @@ export function SetlistView() {
   const [youtubeBusy, setYoutubeBusy] = useState(false)
   const [youtubeError, setYoutubeError] = useState('')
   const [youtubeResult, setYoutubeResult] = useState<YoutubePlaylistResult | null>(null)
+  const [historyNote, setHistoryNote] = useState('')
   const dragFrom = useRef<number | null>(null)
   const spotifyRun = useRef(false)
   const youtubeRun = useRef(false)
@@ -341,56 +344,93 @@ export function SetlistView() {
           ]}
         />
         {list.evergreen && <p className="text-sm text-muted-foreground">{evergreenStatus(list)}</p>}
-        {showPlaylistExport && (
+        {(showPlaylistExport || (list.evergreen && can(user, 'update'))) && (
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              {spotifyConfigured() && (
-                <>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={!playlistTracksReady || spotifyBusy}
-                    onClick={() => void createOnSpotify()}
-                  >
-                    <ListMusic />
-                    {spotifyBusy ? 'Creando en Spotify…' : 'Crear playlist en Spotify'}
-                  </Button>
-                  {spotifyResult?.url && (
-                    <a
-                      href={spotifyResult.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-sm font-medium underline-offset-2 hover:underline"
+              {showPlaylistExport && (
+                <DropdownMenu.Root>
+                  <DropdownMenu.Trigger asChild>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={!playlistTracksReady || spotifyBusy || youtubeBusy}
                     >
-                      Abrir en Spotify
-                    </a>
-                  )}
-                </>
+                      <ListMusic />
+                      {spotifyBusy
+                        ? 'Creando en Spotify…'
+                        : youtubeBusy
+                          ? 'Creando en YouTube…'
+                          : 'Crear playlist en…'}
+                      <ChevronDown className="opacity-60" />
+                    </Button>
+                  </DropdownMenu.Trigger>
+                  <DropdownMenu.Portal>
+                    <DropdownMenu.Content
+                      align="start"
+                      sideOffset={4}
+                      className="z-50 min-w-[12rem] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+                    >
+                      {spotifyConfigured() && (
+                        <DropdownMenu.Item
+                          className="flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground [&_svg]:size-4"
+                          onSelect={() => void createOnSpotify()}
+                        >
+                          <ListMusic />
+                          Spotify
+                        </DropdownMenu.Item>
+                      )}
+                      {youtubeConfigured() && (
+                        <DropdownMenu.Item
+                          className="flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground [&_svg]:size-4"
+                          onSelect={() => void createOnYoutube()}
+                        >
+                          <ListVideo />
+                          YouTube
+                        </DropdownMenu.Item>
+                      )}
+                    </DropdownMenu.Content>
+                  </DropdownMenu.Portal>
+                </DropdownMenu.Root>
               )}
-              {youtubeConfigured() && (
-                <>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={!playlistTracksReady || youtubeBusy}
-                    onClick={() => void createOnYoutube()}
-                  >
-                    <ListVideo />
-                    {youtubeBusy ? 'Creando en YouTube…' : 'Crear playlist en YouTube'}
-                  </Button>
-                  {youtubeResult?.url && (
-                    <a
-                      href={youtubeResult.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-sm font-medium underline-offset-2 hover:underline"
-                    >
-                      Abrir en YouTube
-                    </a>
-                  )}
-                </>
+              {spotifyResult?.url && (
+                <a
+                  href={spotifyResult.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-sm font-medium underline-offset-2 hover:underline"
+                >
+                  Abrir en Spotify
+                </a>
+              )}
+              {youtubeResult?.url && (
+                <a
+                  href={youtubeResult.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-sm font-medium underline-offset-2 hover:underline"
+                >
+                  Abrir en YouTube
+                </a>
+              )}
+              {list.evergreen && can(user, 'update') && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={list.items.length === 0}
+                  onClick={() => {
+                    const result = archiveDayList(list.id)
+                    if (result === 'saved') setHistoryNote('Guardé esta lista en el historial.')
+                    else if (result === 'updated') setHistoryNote('Actualicé el historial de ese día.')
+                    else if (result === 'already') setHistoryNote('Esa fecha ya está en el historial.')
+                    else setHistoryNote('Esta lista no tiene canciones para el historial.')
+                  }}
+                >
+                  <History />
+                  Enviar al historial
+                </Button>
               )}
             </div>
+            {historyNote && <p className="text-sm text-muted-foreground">{historyNote}</p>}
             {spotifyError && (
               <div className="space-y-2">
                 <p className="text-sm text-destructive">{spotifyError}</p>

@@ -20,6 +20,7 @@ import { shareLyrics } from '../server/lyrics.ts'
 import { copyChartMedia, shareChartMeta } from '../server/chartMedia.ts'
 import {
   closeRotatedDayList,
+  dayListHistoryEntry,
   dayListIsDue,
   nextServiceDate,
   planEvergreenAdd,
@@ -798,6 +799,28 @@ const closed = closeRotatedDayList(
     { songId: 'b', semitones: -2 },
   ],
   sunday,
+)
+const manual = dayListHistoryEntry(
+  {
+    id: 'servicio-6',
+    name: 'Sábado',
+    items: [{ songId: 'a', semitones: 2 }],
+    evergreen: { weekday: 6, serviceDate: null },
+  },
+  friday,
+)
+assert(manual?.id === 'historial-6-2026-10-17' && manual.serviceDate === '2026-10-17', 'an undated list snapshots the next service')
+assert(manual?.items[0]?.semitones === 2, 'a manual snapshot keeps semitones')
+assert(
+  dayListHistoryEntry({ id: 'lista', name: 'Otra', items: [{ songId: 'a', semitones: 0 }] }, friday) == null,
+  'a custom list is not a day history entry',
+)
+assert(
+  dayListHistoryEntry(
+    { id: 'servicio-6', name: 'Sábado', items: [], evergreen: { weekday: 6, serviceDate: '2026-10-17' } },
+    friday,
+  ) == null,
+  'an empty day list has no history entry',
 )
 assert(closed?.id === 'historial-6-2026-10-17' && closed.serviceDate === '2026-10-17', 'closed list keeps the day key')
 assert(closed?.items.map((item) => `${item.songId}:${item.semitones}`).join() === 'a:1,b:-2', 'closed list keeps song order')

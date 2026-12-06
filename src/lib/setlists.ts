@@ -103,6 +103,58 @@ export function rememberClosedDayList(history: DayListHistory[], closed: DayList
   return [...history, closed]
 }
 
+/** Snapshot of an evergreen list for the historial. Undated lists use the next service day. */
+export function dayListHistoryEntry(list: Setlist, today = new Date()): DayListHistory | null {
+  if (!list.evergreen || list.items.length === 0) return null
+  const serviceDate =
+    list.evergreen.serviceDate && /^\d{4}-\d{2}-\d{2}$/.test(list.evergreen.serviceDate)
+      ? list.evergreen.serviceDate
+      : nextServiceDate(today, list.evergreen.weekday)
+  return {
+    id: `historial-${list.evergreen.weekday}-${serviceDate}`,
+    weekday: list.evergreen.weekday,
+    serviceDate,
+    items: list.items.map((item) => ({ songId: item.songId, semitones: item.semitones })),
+  }
+}
+
+function sameDayListItems(left: SetlistItem[], right: SetlistItem[]): boolean {
+  return (
+    left.length === right.length &&
+    left.every((item, index) => item.songId === right[index]?.songId && item.semitones === right[index]?.semitones)
+  )
+}
+
+/** Copy the current evergreen lineup into historial. A later send replaces that same day. */
+export function archiveDayList(
+  id: string,
+  today = new Date(),
+): 'saved' | 'updated' | 'already' | 'empty' | 'not-day' {
+  const list = read().find((item) => item.id === id)
+  if (!list?.evergreen) return 'not-day'
+  const entry = dayListHistoryEntry(list, today)
+  if (!entry) return 'empty'
+  const existing = snapshot.history.find((item) => item.id === entry.id)
+  if (existing && sameDayListItems(existing.items, entry.items)) return 'already'
+  const history = existing
+    ? snapshot.history.map((item) => (item.id === entry.id ? entry : item))
+    : [...snapshot.history, entry]
+  const lists =
+    list.evergreen.serviceDate === entry.serviceDate
+      ? read()
+      : read().map((item) =>
+          item.id === id && item.evergreen
+            ? {
+                ...item,
+                name: serviceListName(item.evergreen.weekday, entry.serviceDate, today),
+                evergreen: { weekday: item.evergreen.weekday, serviceDate: entry.serviceDate },
+              }
+            : item,
+        )
+  write(lists, history)
+  return existing ? 'updated' : 'saved'
+}
+
 export function planEvergreenAdd(
   evergreen: Evergreen,
   items: SetlistItem[],
