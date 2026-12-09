@@ -10,6 +10,8 @@ import { useDayListHistory, useSetlists } from '@/hooks/useSetlists'
 import { useSongs } from '@/hooks/useSongs'
 import { useUser } from '@/hooks/useUser'
 import { can } from '@/lib/access'
+import { displayKeyName } from '@/lib/chords'
+import { loadSettings } from '@/lib/settings'
 import { ListMark, useListMarks, WeekdayMark } from '@/components/ListMark'
 import {
   createSetlist,
@@ -219,10 +221,11 @@ function DayListHistoryPanel({
                         </span>
                       </Link>
                     ) : (
-                      <span className="text-sm text-muted-foreground">
+                      <span className="min-w-0 flex-1 text-sm text-muted-foreground">
                         {songsStatus === 'ready' ? 'Canción quitada' : songsStatus === 'error' ? item.songId : 'Cargando…'}
                       </span>
                     )}
+                    <span className="w-12 text-right text-sm font-semibold">{historyKey(item, song) || '—'}</span>
                   </li>
                 )
               })}
@@ -237,6 +240,15 @@ function DayListHistoryPanel({
 
 function historyTitle(weekday: number, iso: string): string {
   return serviceListName(weekday, iso)
+}
+
+function historyKey(
+  item: { songId: string; semitones: number; key: string },
+  song: Song | undefined,
+): string {
+  if (item.key) return item.key
+  if (!song?.key) return ''
+  return displayKeyName(song.key, Boolean(loadSettings().parallel[song.id]), item.semitones)
 }
 
 function SetlistGroup({

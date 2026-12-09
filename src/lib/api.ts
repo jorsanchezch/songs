@@ -14,7 +14,7 @@ export type DayListHistoryPayload = {
   id: string
   weekday: number
   serviceDate: string
-  items: { songId: string; semitones: number }[]
+  items: { songId: string; semitones: number; key?: string }[]
 }
 
 export type ApiSong = {

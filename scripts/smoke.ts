@@ -674,19 +674,31 @@ assert(!seedDayListIsDue('2026-11-07', '2026-11-07'), 'seed archive is not due o
   const list = await db.get<{ service_date: string; name: string }>(
     `SELECT service_date, name FROM setlists WHERE id = 'servicio-3'`,
   )
-  assert(list?.service_date === '2026-11-25', `wednesday list date ${list?.service_date}`)
-  assert(list?.name === 'Miércoles (25 nov 2026)', `wednesday list name ${list?.name}`)
+  assert(list?.service_date === '2026-12-09', `wednesday list date ${list?.service_date}`)
+  assert(list?.name === 'Miércoles (9 dic 2026)', `wednesday list name ${list?.name}`)
   const items = await db.all<{ song_id: string; semitones: number }>(
     `SELECT song_id, semitones FROM setlist_items WHERE setlist_id = 'servicio-3' ORDER BY position`,
   )
   assert(
     items.map((item) => `${item.song_id}:${item.semitones}`).join('|') ===
       [
+        'charts/Gloria Shekinah - Conquistando Fronteras:-1',
+        'charts/Worthy Of It All - David Brymer:0',
+        'charts/Agnus Dei - En Espiritu Y En Verdad:5',
+      ].join('|'),
+    `wednesday songs ${items.map((item) => `${item.song_id}:${item.semitones}`).join('|')}`,
+  )
+  const previousWednesday = await db.all<{ song_id: string; semitones: number }>(
+    `SELECT song_id, semitones FROM day_list_history_items WHERE history_id = 'historial-3-2026-11-25' ORDER BY position`,
+  )
+  assert(
+    previousWednesday.map((item) => `${item.song_id}:${item.semitones}`).join('|') ===
+      [
         'charts/Cordero y León - TWICE:0',
         'charts/Este es mi deseo - Claudio Freidzon:0',
         'charts/Rindo mis coronas - Gateway Worship Español:0',
       ].join('|'),
-    `wednesday songs ${items.map((item) => item.song_id).join('|')}`,
+    'the previous wednesday lineup stays in history',
   )
   const previous = await db.all<{ song_id: string }>(
     `SELECT song_id FROM day_list_history_items WHERE history_id = 'historial-3-2026-11-11' ORDER BY position`,
@@ -827,6 +839,18 @@ const manual = dayListHistoryEntry(
 )
 assert(manual?.id === 'historial-6-2026-10-17' && manual.serviceDate === '2026-10-17', 'an undated list snapshots the next service')
 assert(manual?.items[0]?.semitones === 2, 'a manual snapshot keeps semitones')
+assert(manual?.items[0]?.key === '', 'a snapshot without a key lookup leaves the key blank')
+const keyed = dayListHistoryEntry(
+  {
+    id: 'servicio-6',
+    name: 'Sábado',
+    items: [{ songId: 'a', semitones: 2 }],
+    evergreen: { weekday: 6, serviceDate: '2026-10-17' },
+  },
+  friday,
+  () => 'A',
+)
+assert(keyed?.items[0]?.key === 'A', 'a snapshot keeps the key the song was played in')
 assert(
   dayListHistoryEntry({ id: 'lista', name: 'Otra', items: [{ songId: 'a', semitones: 0 }] }, friday) == null,
   'a custom list is not a day history entry',
@@ -851,7 +875,7 @@ assert(cleared.items.length === 0 && cleared.evergreen?.serviceDate == null, 'se
 assert(cleared.name === 'Sábado (24 oct 2026)', 'an emptied Saturday looks ahead to the next one')
 const restored = replaceListWithHistory(
   { ...cleared, items: [{ songId: 'z', semitones: 0 }] },
-  { id: 'historial-6-2026-10-17', weekday: 6, serviceDate: '2026-10-17', items: [{ songId: 'a', semitones: 2 }] },
+  { id: 'historial-6-2026-10-17', weekday: 6, serviceDate: '2026-10-17', items: [{ songId: 'a', semitones: 2, key: 'A' }] },
 )
 assert(
   restored.evergreen?.serviceDate === '2026-10-17' && restored.items.map((item) => `${item.songId}:${item.semitones}`).join() === 'a:2',
@@ -862,7 +886,7 @@ assert(
     id: 'historial-3-2026-10-14',
     weekday: 3,
     serviceDate: '2026-10-14',
-    items: [{ songId: 'b', semitones: 0 }],
+    items: [{ songId: 'b', semitones: 0, key: 'G' }],
   }).items[0]?.songId === 'a',
   'another weekday does not replace this list',
 )

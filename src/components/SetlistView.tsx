@@ -290,6 +290,12 @@ export function SetlistView() {
     )
   }
 
+  const playedKey = (songId: string, semitones: number) => {
+    const song = songs.find((item) => item.id === songId)
+    if (!song?.key) return ''
+    return displayKeyName(song.key, Boolean(loadSettings().parallel[song.id]), semitones)
+  }
+
   const playlistTracksReady =
     state.status === 'ready' &&
     list.items.some((item) => songs.some((song) => song.id === item.songId))
@@ -418,7 +424,7 @@ export function SetlistView() {
                   variant="outline"
                   disabled={list.items.length === 0}
                   onClick={() => {
-                    const result = archiveDayList(list.id)
+                    const result = archiveDayList(list.id, new Date(), playedKey)
                     if (result === 'saved') setHistoryNote('La guardé en el historial y vacié la lista.')
                     else if (result === 'updated') setHistoryNote('Actualicé el historial de ese día y vacié la lista.')
                     else if (result === 'already') setHistoryNote('Esa fecha ya estaba en el historial. Vacié la lista.')
@@ -511,7 +517,7 @@ export function SetlistView() {
                       type="button"
                       className="group relative flex h-full min-h-14 w-full items-center justify-end gap-2 px-3 py-3 text-sm"
                       aria-label={`Agregar ${song.title}`}
-                      onClick={() => addSetlistSong(list.id, song.id)}
+                      onClick={() => addSetlistSong(list.id, song.id, new Date(), playedKey)}
                     >
                       <span className="pointer-events-none absolute inset-1 rounded-md bg-accent/0 transition-colors group-hover:bg-accent/40" />
                       <Plus className="relative size-4" />
@@ -526,7 +532,7 @@ export function SetlistView() {
                     type="button"
                     className="w-full"
                     onClick={() => {
-                      for (const songId of picked) addSetlistSong(list.id, songId)
+                      for (const songId of picked) addSetlistSong(list.id, songId, new Date(), playedKey)
                       setPicked([])
                     }}
                   >

@@ -102,6 +102,7 @@ CREATE TABLE IF NOT EXISTS day_list_history_items (
   position INTEGER NOT NULL,
   song_id TEXT NOT NULL,
   semitones INTEGER NOT NULL DEFAULT 0,
+  key_name TEXT NOT NULL DEFAULT '',
   PRIMARY KEY (history_id, position)
 );
 

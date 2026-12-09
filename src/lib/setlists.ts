@@ -17,11 +17,27 @@ export type Setlist = {
   evergreen?: Evergreen
 }
 
+export type DayListHistoryItem = {
+  songId: string
+  semitones: number
+  /** Key the song was in when this lineup was saved. */
+  key: string
+}
+
 export type DayListHistory = {
   id: string
   weekday: number
   serviceDate: string
-  items: SetlistItem[]
+  items: DayListHistoryItem[]
+}
+
+type HistoryKey = (songId: string, semitones: number) => string
+
+function historyItems(items: SetlistItem[], keyFor?: HistoryKey): DayListHistoryItem[] {
+  return items.map((item) => {
+    const key = keyFor?.(item.songId, item.semitones).trim() ?? ''
+    return { songId: item.songId, semitones: item.semitones, key: key === '—' ? '' : key }
+  })
 }
 
 export const WEEKDAYS = [
@@ -94,7 +110,7 @@ export function closeRotatedDayList(
     id: `historial-${evergreen.weekday}-${evergreen.serviceDate}`,
     weekday: evergreen.weekday,
     serviceDate: evergreen.serviceDate,
-    items: items.map((item) => ({ songId: item.songId, semitones: item.semitones })),
+    items: historyItems(items),
   }
 }
 
@@ -104,7 +120,7 @@ export function rememberClosedDayList(history: DayListHistory[], closed: DayList
 }
 
 /** Snapshot of an evergreen list for the historial. Undated lists use the next service day. */
-export function dayListHistoryEntry(list: Setlist, today = new Date()): DayListHistory | null {
+export function dayListHistoryEntry(list: Setlist, today = new Date(), keyFor?: HistoryKey): DayListHistory | null {
   if (!list.evergreen || list.items.length === 0) return null
   const serviceDate =
     list.evergreen.serviceDate && /^\d{4}-\d{2}-\d{2}$/.test(list.evergreen.serviceDate)
@@ -114,14 +130,19 @@ export function dayListHistoryEntry(list: Setlist, today = new Date()): DayListH
     id: `historial-${list.evergreen.weekday}-${serviceDate}`,
     weekday: list.evergreen.weekday,
     serviceDate,
-    items: list.items.map((item) => ({ songId: item.songId, semitones: item.semitones })),
+    items: historyItems(list.items, keyFor),
   }
 }
 
-function sameDayListItems(left: SetlistItem[], right: SetlistItem[]): boolean {
+function sameDayListItems(left: DayListHistoryItem[], right: DayListHistoryItem[]): boolean {
   return (
     left.length === right.length &&
-    left.every((item, index) => item.songId === right[index]?.songId && item.semitones === right[index]?.semitones)
+    left.every(
+      (item, index) =>
+        item.songId === right[index]?.songId &&
+        item.semitones === right[index]?.semitones &&
+        item.key === right[index]?.key,
+    )
   )
 }
 
@@ -151,10 +172,11 @@ export function replaceListWithHistory(list: Setlist, entry: DayListHistory): Se
 export function archiveDayList(
   id: string,
   today = new Date(),
+  keyFor?: HistoryKey,
 ): 'saved' | 'updated' | 'already' | 'empty' | 'not-day' {
   const list = read().find((item) => item.id === id)
   if (!list?.evergreen) return 'not-day'
-  const entry = dayListHistoryEntry(list, today)
+  const entry = dayListHistoryEntry(list, today, keyFor)
   if (!entry) return 'empty'
   const existing = snapshot.history.find((item) => item.id === entry.id)
   const same = Boolean(existing && sameDayListItems(existing.items, entry.items))
@@ -239,7 +261,13 @@ function normalizeHistory(entries: DayListHistoryPayload[] | undefined): DayList
     const items = Array.isArray(entry.items)
       ? entry.items.flatMap((item) =>
           item && typeof item.songId === 'string'
-            ? [{ songId: item.songId, semitones: typeof item.semitones === 'number' ? item.semitones : 0 }]
+            ? [
+                {
+                  songId: item.songId,
+                  semitones: typeof item.semitones === 'number' ? item.semitones : 0,
+                  key: typeof item.key === 'string' ? item.key.trim() : '',
+                },
+              ]
             : [],
         )
       : []
@@ -388,13 +416,14 @@ export function removeSetlist(id: string) {
   write(read().filter((list) => list.id !== id))
 }
 
-export function addSetlistSong(id: string, songId: string, today = new Date()) {
+export function addSetlistSong(id: string, songId: string, today = new Date(), keyFor?: HistoryKey) {
   let history = snapshot.history
   const lists = read().map((list) => {
     if (list.id !== id) return list
     if (list.evergreen) {
       const next = planEvergreenAdd(list.evergreen, list.items, songId, today)
-      history = rememberClosedDayList(history, next.closed)
+      const closed = next.closed ? { ...next.closed, items: historyItems(next.closed.items, keyFor) } : null
+      history = rememberClosedDayList(history, closed)
       return {
         ...list,
         name: serviceListName(next.evergreen.weekday, next.evergreen.serviceDate, today),

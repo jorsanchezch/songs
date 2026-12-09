@@ -1,3 +1,4 @@
+import { transposedKeyName } from './songKey.ts'
 import type { Sql } from './sql.ts'
 
 /** Church calendar day in America/Santo_Domingo (YYYY-MM-DD). */
@@ -52,9 +53,11 @@ export async function archiveReplacedDayList(
   ])
   for (let index = 0; index < items.length; index += 1) {
     const item = items[index]!
+    const song = await sql.get<{ key_name: string }>(`SELECT key_name FROM songs WHERE id = ?`, [item.song_id])
+    const key = song?.key_name ? transposedKeyName(song.key_name, item.semitones) : ''
     await sql.run(
-      `INSERT INTO day_list_history_items (history_id, position, song_id, semitones) VALUES (?, ?, ?, ?)`,
-      [historyId, index, item.song_id, item.semitones],
+      `INSERT INTO day_list_history_items (history_id, position, song_id, semitones, key_name) VALUES (?, ?, ?, ?, ?)`,
+      [historyId, index, item.song_id, item.semitones, key === '—' ? '' : key],
     )
   }
   return true

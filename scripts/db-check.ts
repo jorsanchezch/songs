@@ -527,7 +527,7 @@ async function checkDayListHistory(files: { id: string; sourceText: string }[]) 
         serviceDate: '2026-10-17',
         items: [
           { songId: 'a', semitones: 0 },
-          { songId: 'b', semitones: 2 },
+          { songId: 'b', semitones: 2, key: 'D' },
         ],
       },
       { weekday: 9, serviceDate: '2026-10-18', items: [{ songId: 'no', semitones: 0 }] },
@@ -544,6 +544,7 @@ async function checkDayListHistory(files: { id: string; sourceText: string }[]) 
   assert(history.length === 2, `two closed lists, got ${history.length}`)
   assert(history[0]?.id === 'historial-6-2026-10-17' && history[0].serviceDate === '2026-10-17', 'history keeps that Saturday')
   assert(history[0].items.map((item) => `${item.songId}:${item.semitones}`).join() === 'a:0,b:2', 'history keeps song order')
+  assert((history[0].items[1] as { key?: string }).key === 'D', 'history keeps the key the song was played in')
   assert(history[1]?.serviceDate === '2026-10-18' && history[1].items[0]?.songId === 'c', 'sunday history stays second')
   const loaded = await call(db, boss.token, 'GET', '/api/setlists')
   const again = loaded.data.history as typeof history

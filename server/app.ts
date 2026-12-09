@@ -600,7 +600,7 @@ async function revealSongs(sql: Sql, user: User): Promise<Response> {
   return json({ ok: true })
 }
 
-type SetlistItem = { songId: string; semitones: number }
+type SetlistItem = { songId: string; semitones: number; key?: string }
 type SetlistBody = {
   id?: string
   name?: string
@@ -644,8 +644,8 @@ async function readDayListHistory(sql: Sql) {
   const rows = await sql.all<{ id: string; weekday: number; service_date: string }>(
     `SELECT id, weekday, service_date FROM day_list_history ORDER BY position`,
   )
-  const items = await sql.all<{ history_id: string; song_id: string; semitones: number }>(
-    `SELECT history_id, song_id, semitones FROM day_list_history_items ORDER BY position`,
+  const items = await sql.all<{ history_id: string; song_id: string; semitones: number; key_name: string }>(
+    `SELECT history_id, song_id, semitones, key_name FROM day_list_history_items ORDER BY position`,
   )
   return rows.map((row) => ({
     id: row.id,
@@ -653,7 +653,7 @@ async function readDayListHistory(sql: Sql) {
     serviceDate: row.service_date,
     items: items
       .filter((item) => item.history_id === row.id)
-      .map((item) => ({ songId: item.song_id, semitones: item.semitones })),
+      .map((item) => ({ songId: item.song_id, semitones: item.semitones, key: item.key_name ?? '' })),
   }))
 }
 
@@ -683,7 +683,13 @@ async function replaceDayListHistory(sql: Sql, history: HistoryBody[]): Promise<
     if (seen.has(id)) continue
     const stored = (Array.isArray(entry.items) ? entry.items : []).flatMap((item) =>
       item && typeof item.songId === 'string' && item.songId
-        ? [{ songId: item.songId, semitones: typeof item.semitones === 'number' ? item.semitones : 0 }]
+        ? [
+            {
+              songId: item.songId,
+              semitones: typeof item.semitones === 'number' ? item.semitones : 0,
+              key: typeof item.key === 'string' ? item.key.trim() : '',
+            },
+          ]
         : [],
     )
     if (!stored.length) continue
@@ -697,8 +703,8 @@ async function replaceDayListHistory(sql: Sql, history: HistoryBody[]): Promise<
       const item = stored[index]
       if (!item) continue
       await sql.run(
-        `INSERT INTO day_list_history_items (history_id, position, song_id, semitones) VALUES (?, ?, ?, ?)`,
-        [id, index, item.songId, item.semitones],
+        `INSERT INTO day_list_history_items (history_id, position, song_id, semitones, key_name) VALUES (?, ?, ?, ?, ?)`,
+        [id, index, item.songId, item.semitones, item.key],
       )
     }
   }

@@ -4,11 +4,13 @@ import { OWNER_ID, OWNER_NAME, OWNER_USERNAME, SCHEMA } from './schema.ts'
 import { applySaturdayList20261107 } from './saturdayList20261107.ts'
 import { applyWednesdayList20261111 } from './wednesdayList20261111.ts'
 import { applyWednesdayList20261125 } from './wednesdayList20261125.ts'
+import { applyWednesdayList20261209 } from './wednesdayList20261209.ts'
 import { applySundayList20261206 } from './sundayList20261206.ts'
 import { applySundayList20261206AbreMisOjos } from './sundayList20261206AbreMisOjos.ts'
 import { applySundayList20261206CuanGrande } from './sundayList20261206CuanGrande.ts'
 import { applySaturdayList20261205 } from './saturdayList20261205.ts'
 import { serviceListTitle } from './serviceListTitle.ts'
+import { transposedKeyName } from './songKey.ts'
 import type { CatalogFile } from './catalog.ts'
 import type { Sql, SqlValue } from './sql.ts'
 
@@ -38,6 +40,8 @@ export async function ensureSchema(sql: Sql): Promise<void> {
   await addColumn(sql, `ALTER TABLE songs ADD COLUMN playback TEXT NOT NULL DEFAULT '{}'`)
   await addColumn(sql, `ALTER TABLE songs ADD COLUMN creator_id TEXT`)
   await addColumn(sql, `ALTER TABLE user_prefs ADD COLUMN parallel TEXT NOT NULL DEFAULT '{}'`)
+  await addColumn(sql, `ALTER TABLE day_list_history_items ADD COLUMN key_name TEXT NOT NULL DEFAULT ''`)
+  await backfillHistoryKeys(sql)
   await allowElectricGuitar(sql)
   await backfillElectricGuitar(sql)
   await ensureOwnerAccount(sql)
@@ -57,6 +61,7 @@ export async function ensureSchema(sql: Sql): Promise<void> {
   await applySaturdayList20261205(sql)
   await applySundayList20261206AbreMisOjos(sql)
   await applySundayList20261206CuanGrande(sql)
+  await applyWednesdayList20261209(sql)
   await syncEvergreenListTitles(sql)
 }
 
@@ -165,6 +170,23 @@ async function backfillElectricGuitar(sql: Sql): Promise<void> {
        WHERE e.song_id = s.id AND e.instrument = 'electric_guitar'
      )`,
   )
+}
+
+/** Older snapshots stored only the transpose. Fill the key from the chart as it is now. */
+async function backfillHistoryKeys(sql: Sql): Promise<void> {
+  const rows = await sql.all<{ history_id: string; position: number; song_id: string; semitones: number }>(
+    `SELECT history_id, position, song_id, semitones FROM day_list_history_items WHERE key_name = ''`,
+  )
+  for (const row of rows) {
+    const song = await sql.get<{ key_name: string }>(`SELECT key_name FROM songs WHERE id = ?`, [row.song_id])
+    const key = song?.key_name ? transposedKeyName(song.key_name, Number(row.semitones) || 0) : ''
+    if (!key || key === '—') continue
+    await sql.run(`UPDATE day_list_history_items SET key_name = ? WHERE history_id = ? AND position = ?`, [
+      key,
+      row.history_id,
+      row.position,
+    ])
+  }
 }
 
 async function addColumn(sql: Sql, statement: string): Promise<void> {
