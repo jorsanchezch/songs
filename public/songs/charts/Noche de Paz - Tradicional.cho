@@ -2,67 +2,66 @@
 {artist: Tradicional}
 {composer: Franz Xaver Gruber, Joseph Mohr}
 {key: E}
-{capo: 4}
 {source: Santa La Noche - number_chart.pdf | Godsversion}
 {bpm: 63}
 
-{comment: Medley Godsversion con Santa la Noche. Números del PDF en E. Guitarra acústica: capo 4, formas de C. 3/b6 = G#/C.}
+{comment: Medley Godsversion con Santa la Noche. Números del PDF en E. 3/b6 = G#/C.}
 
 {start_of_intro}
-[C]
+[E]
 {end_of_intro}
 
 {start_of_verse: Verso 1}
-[C]        [Em]  [C]        [Em]
+[E]        [G#m]  [E]        [G#m]
 Noche de paz, noche de amor
-[G]             [Am]    [C]
+[B]             [C#m]    [E]
 Todo duerme en derredor
-[F]                        [C/E]
+[A]                        [E/G#]
 Entre los astros que esparcen su luz
-[F]                       [C/E]
+[A]                       [E/G#]
 Bella anunciando al niño Jesús
-[G]         [E/Ab]      [Am]  [D]
+[B]         [G#/C]      [C#m]  [F#]
 Brilla la estrella de paz
-[C]           [G]        [C]
+[E]           [B]        [E]
 Brilla la estrella de paz
 {end_of_verse}
 
 {start_of_verse: Verso 2}
-[C]        [Em]  [C]        [Em]
+[E]        [G#m]  [E]        [G#m]
 Noche de paz, noche de amor
-[G]             [Am]      [C]
+[B]             [C#m]      [E]
 Oye humilde el fiel pastor
-[F]                        [C/E]
+[A]                        [E/G#]
 Coros celestes que anuncian salud
-[F]                        [C/E]
+[A]                        [E/G#]
 Gracias y glorias en gran plenitud
-[G]          [E/Ab]     [Am]  [D]
+[B]          [G#/C]     [C#m]  [F#]
 Por nuestro buen Redentor
-[C]           [G]         [C]
+[E]           [B]         [E]
 Por nuestro buen Redentor
 {end_of_verse}
 
 {start_of_solo: Instrumental}
-[C]  [Em]  [C]  [Em]
-[G]  [Am]  [C]
-[F]  [C/E]  [F]  [C/E]
-[G]  [E/Ab]  [Am]  [D]
-[C]  [G]  [C]
+[E]  [G#m]  [E]  [G#m]
+[B]  [C#m]  [E]
+[A]  [E/G#]  [A]  [E/G#]
+[B]  [G#/C]  [C#m]  [F#]
+[E]  [B]  [E]
 {end_of_solo}
 
 {start_of_interlude}
-[Am]  [G/B]  [C]  [Em]  [F]
-[Am]  [G/B]  [C]  [Em]  [Dm]
+[C#m]  [B/D#]  [E]  [G#m]  [A]
+[C#m]  [B/D#]  [E]  [G#m]  [F#m]
 {end_of_interlude}
 
 {start_of_chorus}
-[Am]  [Em]
+[C#m]  [G#m]
 Hoy adorad
-     [Dm]      [Am]
+     [F#m]      [C#m]
 A Cristo reverentes
-  [C]  [G]  [Am]  [F]
+  [E]  [B]  [C#m]  [A]
 Oh Noche Divina
-  [C/E]     [G]
+  [E/G#]     [B]
 Nació el Salvador
-[C]
+[E]
 {end_of_chorus}

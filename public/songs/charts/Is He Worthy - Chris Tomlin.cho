@@ -2,108 +2,107 @@
 {artist: Chris Tomlin}
 {composer: Andrew Peterson, Ben Shive}
 {key: D}
-{capo: 2}
 {bpm: 73}
 {source: https://www.guitaretab.com/c/chris-tomlin/392146.html}
-{source: https://www.youtube.com/watch?v=FkRiYsTN7KY | YouTube}
+{source: https://www.youtube.com/watch?v=am6LsuAqec8 | YouTube}
 
-{comment: Cifra original en E. El miércoles va en D: capo 2, formas de C. Guitarra acústica.}
+{comment: Cifra original en E, pasada a D.}
 
 {start_of_intro}
-[C]  [Csus4]  [C]
-[C]  [Csus4]  [C]
+[D]  [Dsus4]  [D]
+[D]  [Dsus4]  [D]
 {end_of_intro}
 
 {start_of_verse: Verse 1}
-[C]
+[D]
 Do you feel the world is broken? (We do)
-[Am]
+[Bm]
 Do you feel the shadows deepen? (We do)
-[F]
+[G]
 But do you know that all the dark won't stop
-[C]
+[D]
 The light from getting through? (We do)
-[Em]  [F]  [C]
+[F#m]  [G]  [D]
 Do you wish that you could see it all made new? (We do)
 {end_of_verse}
 
 {start_of_verse: Verse 2}
-[C]
+[D]
 Is all creation groaning? (It is)
-[Am]
+[Bm]
 Is a new creation coming? (It is)
-[F]
+[G]
 Is the glory of the Lord to be
-[C]
+[D]
 The light within our midst? (It is)
-[Em]  [F]  [C]
+[F#m]  [G]  [D]
 Is it good that we remind ourselves of this? (It is)
 {end_of_verse}
 
 {start_of_chorus}
-[F]  [G]
+[G]  [A]
 Is anyone worthy? Is anyone whole?
-[Am]  [G]  [F]
+[Bm]  [A]  [G]
 Is anyone able to break the seal and open the scroll?
-[F]  [G]
+[G]  [A]
 The Lion of Judah who conquered the grave
-[Am]  [G]  [F]
+[Bm]  [A]  [G]
 He is David's root and the Lamb who died to ransom the slave
-[Am]  [G]  [C/E]  [F]
+[Bm]  [A]  [D/F#]  [G]
 Is He worthy? Is He worthy
-[Am]  [G]  [C/E]  [F]
+[Bm]  [A]  [D/F#]  [G]
 Of all blessing and honor and glory?
-[Am]  [G]  [F]
+[Bm]  [A]  [G]
 Is He worthy of this?
-[C]  [Am]  [F]
+[D]  [Bm]  [G]
 He is
 {end_of_chorus}
 
 {start_of_verse: Verse 3}
-[C]
+[D]
 Does the Father truly love us? (He does)
-[Am]
+[Bm]
 Does the Spirit move among us? (He does)
-[F]  [C]
+[G]  [D]
 And does Jesus, our Messiah hold forever those He loves? (He does)
-[Em]  [F]  [C]
+[F#m]  [G]  [D]
 Does our God intend to dwell again with us? (He does)
 {end_of_verse}
 
 {start_of_chorus: Chorus 2}
-[F]  [G]
+[G]  [A]
 Is anyone worthy? Is anyone whole?
-[Am]  [G]  [F]
+[Bm]  [A]  [G]
 Is anyone able to break the seal and open the scroll?
-[F]  [G]
+[G]  [A]
 The Lion of Judah who conquered the grave
-[Am]  [G]  [F]
+[Bm]  [A]  [G]
 He is David's root and the Lamb who died to ransom the slave
-[F/A]  [G/B]
+[G/B]  [A/C#]
 From every people and tribe, every nation and tongue
-[C]  [C/E]
+[D]  [D/F#]
 He has made us a kingdom and priests to God
-[F]
+[G]
 To reign with the Son
-[Am]  [G]  [C/E]  [F]
+[Bm]  [A]  [D/F#]  [G]
 Is He worthy? Is He worthy?
-[Am]  [G]  [C/E]  [F]
+[Bm]  [A]  [D/F#]  [G]
 Of all blessing and honor and glory
-[Am]  [G]  [C/E]  [F]
+[Bm]  [A]  [D/F#]  [G]
 Is He worthy? Is He worthy?
-[Am]  [G]  [F]
+[Bm]  [A]  [G]
 Is He worthy of this?
 {end_of_chorus}
 
 {start_of_tag}
-[C]  [Am]
+[D]  [Bm]
 He is! He is!
-[F]  [G]
+[G]  [A]
 Is He worthy? Is He worthy?
-[C]  [Am]
+[D]  [Bm]
 He is! He is!
-[F]  [G]
+[G]  [A]
 He is worthy! He is worthy!
-[F]  [G]  [C]
+[G]  [A]  [D]
 He is!
 {end_of_tag}

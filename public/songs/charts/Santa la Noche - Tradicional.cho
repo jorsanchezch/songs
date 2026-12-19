@@ -2,102 +2,101 @@
 {artist: Tradicional}
 {composer: Adolphe Adam, Placide Cappeau}
 {key: E}
-{capo: 4}
 {source: Santa La Noche - number_chart.pdf | Godsversion}
 {bpm: 63}
 
-{comment: Medley Godsversion, después de Noche de Paz. Números del PDF en E. Guitarra acústica: capo 4, formas de C.}
+{comment: Medley Godsversion, después de Noche de Paz. Números del PDF en E.}
 
 {start_of_interlude}
-[Am]  [G/B]  [C]  [Em]  [F]
-[Am]  [G/B]  [C]  [Em]  [Dm]
+[C#m]  [B/D#]  [E]  [G#m]  [A]
+[C#m]  [B/D#]  [E]  [G#m]  [F#m]
 {end_of_interlude}
 
 {start_of_verse}
-[C]       [Em]
+[E]       [G#m]
 Santa la noche
-    [F]           [Am]
+    [A]           [C#m]
 Hermosas las estrellas
-        [C]
+        [E]
 La noche cuando
-    [G]        [C]
+    [B]        [E]
 Nació el Señor
-[C]        [Em]
+[E]        [G#m]
 El mundo envuelto
-    [F]           [Am]
+    [A]           [C#m]
 Estuvo en sus querellas
-          [Em]
+          [G#m]
 Hasta que Dios
-             [Am]
+             [C#m]
 Nos envió al Salvador
 {end_of_verse}
 
 {start_of_prechorus}
-  [G]           [F]             [C]
+  [B]           [A]             [E]
 Una esperanza todo el mundo siente
-   [G]               [F]             [C]
+   [B]               [A]             [E]
 La luz de un nuevo día al fin brilló
 {end_of_prechorus}
 
 {start_of_chorus: Coro 2}
-[Am]        [Em]
+[C#m]        [G#m]
 Cristo, el Señor
-      [Dm]         [Am]  [G/B]
+      [F#m]         [C#m]  [B/D#]
 La honra a Él por siempre
-  [C]     [G]  [Am]  [F]
+  [E]     [B]  [C#m]  [A]
 Poder y Gloria
-        [C]
+        [E]
 Por siempre proclamad
 {end_of_chorus}
 
 {start_of_interlude}
-[Am]  [G/B]  [C]  [Em]  [F]
-[Am]  [G/B]  [C]  [Em]  [Dm]
+[C#m]  [B/D#]  [E]  [G#m]  [A]
+[C#m]  [B/D#]  [E]  [G#m]  [F#m]
 {end_of_interlude}
 
 {start_of_tag: Refrain}
-[Am]  [G/C]  [Dm]  [F]
-[Am]  [G]  [Dm]  [F]
+[C#m]  [B/E]  [F#m]  [A]
+[C#m]  [B]  [F#m]  [A]
 {end_of_tag}
 
 {start_of_chorus: Postcoro}
-               [Am]  [G/C]  [Dm]  [F]
+               [C#m]  [B/E]  [F#m]  [A]
 Tu nombre Santo es
-               [Am]  [G]  [Dm]  [F]
+               [C#m]  [B]  [F#m]  [A]
 Tu nombre Santo es
-               [Am]  [G/C]  [Dm]  [F]
+               [C#m]  [B/E]  [F#m]  [A]
 Tu nombre Santo es
-               [Am]  [G]  [Dm]  [F]
+               [C#m]  [B]  [F#m]  [A]
 Tu nombre Santo es
 {end_of_chorus}
 
 {start_of_tag: Refrain}
-                  [F]  [G]
+                  [A]  [B]
 Tu nombre Santo es
-                  [F]  [G]
+                  [A]  [B]
 Tu nombre Santo es
-                 [F/A]  [G/B]
+                 [A/C#]  [B/D#]
 Tu nombre Santo es
-                 [F]  [Dm]
+                 [A]  [F#m]
 Tu nombre Santo es
 {end_of_tag}
 
 {start_of_chorus: Coro 2}
-[Am]        [Em]
+[C#m]        [G#m]
 Cristo, el Señor
-      [Dm]         [Am]  [G/B]
+      [F#m]         [C#m]  [B/D#]
 La honra a Él por siempre
-  [C]     [G]  [Am]  [F]
+  [E]     [B]  [C#m]  [A]
 Poder y Gloria
-        [C]   [G]    [C]
+        [E]   [B]    [E]
 Por siempre proclamad
 {end_of_chorus}
 
 {start_of_tag: Vamp}
-     [G]  [G/F]
+     [B]  [B/A]
 Poder y
-  [Am]  [Fm]
+  [C#m]  [Am]
 Gloria, poder
-  [C]    [G]      [C]
+  [E]    [B]      [E]
 Siempre proclamad
 {end_of_tag}

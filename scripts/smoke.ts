@@ -684,8 +684,8 @@ assert(!seedDayListIsDue('2026-11-07', '2026-11-07'), 'seed archive is not due o
       [
         'charts/Noche de Paz - Tradicional:0',
         'charts/Santa la Noche - Tradicional:0',
-        'charts/The First Noel - Tradicional:-7',
-        'charts/Joy to the World - Tradicional:-7',
+        'charts/The First Noel - Tradicional:0',
+        'charts/Joy to the World - Tradicional:0',
         'charts/El Nombre de Jesús - Elevation Worship:0',
         'charts/Is He Worthy - Chris Tomlin:0',
       ].join('|'),
