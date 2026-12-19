@@ -674,19 +674,34 @@ assert(!seedDayListIsDue('2026-11-07', '2026-11-07'), 'seed archive is not due o
   const list = await db.get<{ service_date: string; name: string }>(
     `SELECT service_date, name FROM setlists WHERE id = 'servicio-3'`,
   )
-  assert(list?.service_date === '2026-12-09', `wednesday list date ${list?.service_date}`)
-  assert(list?.name === 'Miércoles (9 dic 2026)', `wednesday list name ${list?.name}`)
+  assert(list?.service_date === '2026-12-23', `wednesday list date ${list?.service_date}`)
+  assert(list?.name === 'Miércoles (23 dic 2026)', `wednesday list name ${list?.name}`)
   const items = await db.all<{ song_id: string; semitones: number }>(
     `SELECT song_id, semitones FROM setlist_items WHERE setlist_id = 'servicio-3' ORDER BY position`,
   )
   assert(
     items.map((item) => `${item.song_id}:${item.semitones}`).join('|') ===
       [
+        'charts/Noche de Paz - Tradicional:0',
+        'charts/Santa la Noche - Tradicional:0',
+        'charts/The First Noel - Tradicional:-7',
+        'charts/Joy to the World - Tradicional:-7',
+        'charts/El Nombre de Jesús - Elevation Worship:0',
+        'charts/Is He Worthy - Chris Tomlin:0',
+      ].join('|'),
+    `wednesday songs ${items.map((item) => `${item.song_id}:${item.semitones}`).join('|')}`,
+  )
+  const previousWednesdayDec09 = await db.all<{ song_id: string; semitones: number }>(
+    `SELECT song_id, semitones FROM day_list_history_items WHERE history_id = 'historial-3-2026-12-09' ORDER BY position`,
+  )
+  assert(
+    previousWednesdayDec09.map((item) => `${item.song_id}:${item.semitones}`).join('|') ===
+      [
         'charts/Gloria Shekinah - Conquistando Fronteras:-1',
         'charts/Worthy Of It All - David Brymer:0',
         'charts/Agnus Dei - En Espiritu Y En Verdad:5',
       ].join('|'),
-    `wednesday songs ${items.map((item) => `${item.song_id}:${item.semitones}`).join('|')}`,
+    'the previous wednesday lineup stays in history',
   )
   const previousWednesday = await db.all<{ song_id: string; semitones: number }>(
     `SELECT song_id, semitones FROM day_list_history_items WHERE history_id = 'historial-3-2026-11-25' ORDER BY position`,

@@ -1,0 +1,103 @@
+{title: Santa la Noche}
+{artist: Tradicional}
+{composer: Adolphe Adam, Placide Cappeau}
+{key: E}
+{capo: 4}
+{source: Santa La Noche - number_chart.pdf | Godsversion}
+{bpm: 63}
+
+{comment: Medley Godsversion, después de Noche de Paz. Números del PDF en E. Guitarra acústica: capo 4, formas de C.}
+
+{start_of_interlude}
+[Am]  [G/B]  [C]  [Em]  [F]
+[Am]  [G/B]  [C]  [Em]  [Dm]
+{end_of_interlude}
+
+{start_of_verse}
+[C]       [Em]
+Santa la noche
+    [F]           [Am]
+Hermosas las estrellas
+        [C]
+La noche cuando
+    [G]        [C]
+Nació el Señor
+[C]        [Em]
+El mundo envuelto
+    [F]           [Am]
+Estuvo en sus querellas
+          [Em]
+Hasta que Dios
+             [Am]
+Nos envió al Salvador
+{end_of_verse}
+
+{start_of_prechorus}
+  [G]           [F]             [C]
+Una esperanza todo el mundo siente
+   [G]               [F]             [C]
+La luz de un nuevo día al fin brilló
+{end_of_prechorus}
+
+{start_of_chorus: Coro 2}
+[Am]        [Em]
+Cristo, el Señor
+      [Dm]         [Am]  [G/B]
+La honra a Él por siempre
+  [C]     [G]  [Am]  [F]
+Poder y Gloria
+        [C]
+Por siempre proclamad
+{end_of_chorus}
+
+{start_of_interlude}
+[Am]  [G/B]  [C]  [Em]  [F]
+[Am]  [G/B]  [C]  [Em]  [Dm]
+{end_of_interlude}
+
+{start_of_tag: Refrain}
+[Am]  [G/C]  [Dm]  [F]
+[Am]  [G]  [Dm]  [F]
+{end_of_tag}
+
+{start_of_chorus: Postcoro}
+               [Am]  [G/C]  [Dm]  [F]
+Tu nombre Santo es
+               [Am]  [G]  [Dm]  [F]
+Tu nombre Santo es
+               [Am]  [G/C]  [Dm]  [F]
+Tu nombre Santo es
+               [Am]  [G]  [Dm]  [F]
+Tu nombre Santo es
+{end_of_chorus}
+
+{start_of_tag: Refrain}
+                  [F]  [G]
+Tu nombre Santo es
+                  [F]  [G]
+Tu nombre Santo es
+                 [F/A]  [G/B]
+Tu nombre Santo es
+                 [F]  [Dm]
+Tu nombre Santo es
+{end_of_tag}
+
+{start_of_chorus: Coro 2}
+[Am]        [Em]
+Cristo, el Señor
+      [Dm]         [Am]  [G/B]
+La honra a Él por siempre
+  [C]     [G]  [Am]  [F]
+Poder y Gloria
+        [C]   [G]    [C]
+Por siempre proclamad
+{end_of_chorus}
+
+{start_of_tag: Vamp}
+     [G]  [G/F]
+Poder y
+  [Am]  [Fm]
+Gloria, poder
+  [C]    [G]      [C]
+Siempre proclamad
+{end_of_tag}

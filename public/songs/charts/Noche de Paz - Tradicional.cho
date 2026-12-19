@@ -1,0 +1,68 @@
+{title: Noche de Paz}
+{artist: Tradicional}
+{composer: Franz Xaver Gruber, Joseph Mohr}
+{key: E}
+{capo: 4}
+{source: Santa La Noche - number_chart.pdf | Godsversion}
+{bpm: 63}
+
+{comment: Medley Godsversion con Santa la Noche. Números del PDF en E. Guitarra acústica: capo 4, formas de C. 3/b6 = G#/C.}
+
+{start_of_intro}
+[C]
+{end_of_intro}
+
+{start_of_verse: Verso 1}
+[C]        [Em]  [C]        [Em]
+Noche de paz, noche de amor
+[G]             [Am]    [C]
+Todo duerme en derredor
+[F]                        [C/E]
+Entre los astros que esparcen su luz
+[F]                       [C/E]
+Bella anunciando al niño Jesús
+[G]         [E/Ab]      [Am]  [D]
+Brilla la estrella de paz
+[C]           [G]        [C]
+Brilla la estrella de paz
+{end_of_verse}
+
+{start_of_verse: Verso 2}
+[C]        [Em]  [C]        [Em]
+Noche de paz, noche de amor
+[G]             [Am]      [C]
+Oye humilde el fiel pastor
+[F]                        [C/E]
+Coros celestes que anuncian salud
+[F]                        [C/E]
+Gracias y glorias en gran plenitud
+[G]          [E/Ab]     [Am]  [D]
+Por nuestro buen Redentor
+[C]           [G]         [C]
+Por nuestro buen Redentor
+{end_of_verse}
+
+{start_of_solo: Instrumental}
+[C]  [Em]  [C]  [Em]
+[G]  [Am]  [C]
+[F]  [C/E]  [F]  [C/E]
+[G]  [E/Ab]  [Am]  [D]
+[C]  [G]  [C]
+{end_of_solo}
+
+{start_of_interlude}
+[Am]  [G/B]  [C]  [Em]  [F]
+[Am]  [G/B]  [C]  [Em]  [Dm]
+{end_of_interlude}
+
+{start_of_chorus}
+[Am]  [Em]
+Hoy adorad
+     [Dm]      [Am]
+A Cristo reverentes
+  [C]  [G]  [Am]  [F]
+Oh Noche Divina
+  [C/E]     [G]
+Nació el Salvador
+[C]
+{end_of_chorus}
