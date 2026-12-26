@@ -1,6 +1,6 @@
 import { churchToday } from './dayListArchive.ts'
 import { PCO_RELEVANCY } from './pcoRelevancyData.ts'
-import type { Sql } from './sql.ts'
+import { runBatches, type Sql, type SqlStatement } from './sql.ts'
 
 const THREE_YEARS_DAYS = 365 * 3
 
@@ -39,18 +39,32 @@ export async function applySongRelevancy(sql: Sql, asOf = churchToday()): Promis
     if (!previous || row.service_date > previous) historyBySong.set(row.song_id, row.service_date)
   }
 
-  const songs = await sql.all<{ id: string }>(`SELECT id FROM songs`)
+  const songs = await sql.all<{
+    id: string
+    last_scheduled: string
+    relevancy_score: number
+    relevancy_source: string
+  }>(`SELECT id, last_scheduled, relevancy_score, relevancy_source FROM songs`)
+  const updates: SqlStatement[] = []
   for (const song of songs) {
     const pcoDate = pcoBySong.get(song.id) ?? ''
     const historyDate = historyBySong.get(song.id) ?? ''
     const lastScheduled = laterDate(pcoDate, historyDate)
     const source = !lastScheduled ? '' : historyDate && historyDate >= pcoDate ? 'history' : 'pco'
     const score = relevancyScore(lastScheduled, asOf)
-    await sql.run(
-      `UPDATE songs SET last_scheduled = ?, relevancy_score = ?, relevancy_source = ? WHERE id = ?`,
-      [lastScheduled, score, source, song.id],
-    )
+    if (
+      song.last_scheduled === lastScheduled &&
+      Number(song.relevancy_score) === score &&
+      song.relevancy_source === source
+    ) {
+      continue
+    }
+    updates.push({
+      sql: `UPDATE songs SET last_scheduled = ?, relevancy_score = ?, relevancy_source = ? WHERE id = ?`,
+      params: [lastScheduled, score, source, song.id],
+    })
   }
+  await runBatches(sql, updates)
 }
 
 function laterDate(a: string, b: string): string {

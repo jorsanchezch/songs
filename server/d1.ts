@@ -1,4 +1,4 @@
-import type { Sql, SqlValue } from './sql.ts'
+import type { Sql, SqlStatement, SqlValue } from './sql.ts'
 
 export type D1Prepared = {
   bind(...values: unknown[]): D1Prepared
@@ -10,6 +10,7 @@ export type D1Prepared = {
 export type D1Database = {
   prepare(sql: string): D1Prepared
   exec(sql: string): Promise<unknown>
+  batch?(statements: D1Prepared[]): Promise<unknown>
 }
 
 export function openD1(database: D1Database): Sql {
@@ -45,6 +46,14 @@ function direct(database: D1Database): Sql {
     async run(sql, params) {
       const result = (await statement(sql, params).run()) as { meta?: { changes?: number } }
       return { changes: Number(result?.meta?.changes ?? 0) }
+    },
+    async batch(statements: SqlStatement[]) {
+      if (!statements.length) return
+      if (database.batch) {
+        await database.batch(statements.map((item) => statement(item.sql, item.params ?? [])))
+        return
+      }
+      for (const item of statements) await call.run(item.sql, item.params)
     },
     async transaction(fn) {
       return fn(call)

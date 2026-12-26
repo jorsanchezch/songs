@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import type { Sql, SqlValue } from './sql.ts'
+import type { Sql, SqlStatement, SqlValue } from './sql.ts'
 
 export function openSqlite(filename: string): Sql {
   if (filename !== ':memory:') mkdirSync(path.dirname(filename), { recursive: true })
@@ -26,6 +26,7 @@ export function openSqlite(filename: string): Sql {
     all: (sql, params) => enqueue(() => raw.all(sql, params)),
     get: (sql, params) => enqueue(() => raw.get(sql, params)),
     run: (sql, params) => enqueue(() => raw.run(sql, params)),
+    batch: (statements) => enqueue(() => raw.batch(statements)),
     transaction: (fn) =>
       enqueue(async () => {
         db.exec('BEGIN')
@@ -55,6 +56,17 @@ function direct(db: DatabaseSync): Sql {
     async run(sql, params = []) {
       const result = db.prepare(sql).run(...params)
       return { changes: Number(result.changes ?? 0) }
+    },
+    async batch(statements: SqlStatement[]) {
+      if (!statements.length) return
+      db.exec('BEGIN')
+      try {
+        for (const item of statements) db.prepare(item.sql).run(...(item.params ?? []))
+        db.exec('COMMIT')
+      } catch (error) {
+        db.exec('ROLLBACK')
+        throw error
+      }
     },
     async transaction<T>(fn: (tx: Sql) => Promise<T>) {
       db.exec('BEGIN')
