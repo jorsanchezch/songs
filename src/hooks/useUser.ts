@@ -5,6 +5,8 @@ export type SessionValue = {
   user: Account
   people: Account[]
   signIn: (username: string, password: string) => Promise<void>
+  register: (name: string, username: string, password: string) => Promise<void>
+  resetPassword: (username: string, password: string) => Promise<void>
   signOut: () => Promise<void>
   reloadPeople: () => Promise<void>
   adopt: (next: Account) => void

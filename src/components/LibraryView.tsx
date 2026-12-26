@@ -27,13 +27,32 @@ import type { Song } from '@/lib/types'
 
 const PAGE_SIZE = 50
 
-type SortOrder = 'title' | 'title-desc' | 'artist' | 'key'
+type SortOrder = 'title' | 'title-desc' | 'artist' | 'key' | 'relevancy'
+type RelevancySourceFilter = '' | 'pco' | 'history' | 'none'
+type RelevancyAgeFilter = '' | '90' | '365' | '1095' | 'older' | 'high'
 
 const SORT_OPTIONS: SelectOption<SortOrder>[] = [
   { value: 'title', label: 'Alfabético' },
   { value: 'title-desc', label: 'Alfabético Z–A' },
   { value: 'artist', label: 'Por artista' },
   { value: 'key', label: 'Por tono' },
+  { value: 'relevancy', label: 'Más relevantes' },
+]
+
+const SOURCE_OPTIONS: SelectOption<RelevancySourceFilter>[] = [
+  { value: '', label: 'Toda relevancia' },
+  { value: 'pco', label: 'Planning Center' },
+  { value: 'history', label: 'Listas guardadas' },
+  { value: 'none', label: 'Sin fecha' },
+]
+
+const AGE_OPTIONS: SelectOption<RelevancyAgeFilter>[] = [
+  { value: '', label: 'Cualquier fecha' },
+  { value: '90', label: 'Últimos 90 días' },
+  { value: '365', label: 'Último año' },
+  { value: '1095', label: 'Últimos 3 años' },
+  { value: 'older', label: 'Más de 3 años' },
+  { value: 'high', label: 'Puntaje 90+' },
 ]
 
 /** Exact when picked from the list, partial while typing. */
@@ -49,6 +68,8 @@ export function LibraryView() {
   const [query, setQuery] = useState('')
   const [artist, setArtist] = useState('')
   const [keyName, setKeyName] = useState('')
+  const [relevancySource, setRelevancySource] = useState<RelevancySourceFilter>('')
+  const [relevancyAge, setRelevancyAge] = useState<RelevancyAgeFilter>('')
   const [sortOrder, setSortOrder] = useState<SortOrder>('title')
   const [page, setPage] = useState(0)
 
@@ -63,25 +84,27 @@ export function LibraryView() {
   )
 
   const visible = useMemo(() => {
+    const today = localToday()
     const filtered = songs.filter((song) => {
       if (artist && !artistMatches(song.artist, artist, artists)) return false
       if (keyName && song.key !== keyName) return false
+      if (!sourceMatches(song, relevancySource)) return false
+      if (!ageMatches(song, relevancyAge, today)) return false
       const needle = foldQuery(query.trim())
       if (!needle) return true
-      const haystack = foldQuery(`${song.title} ${song.artist} ${song.lyricsText}`)
-      return haystack.includes(needle)
+      return foldQuery(songSearchText(song)).includes(needle)
     })
     return [...filtered].sort((a, b) => compareSongs(a, b, sortOrder))
-  }, [songs, artist, artists, keyName, query, sortOrder])
+  }, [songs, artist, artists, keyName, query, relevancyAge, relevancySource, sortOrder])
 
   const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE))
   const currentPage = Math.min(page, pageCount - 1)
   const pageSongs = visible.slice(currentPage * PAGE_SIZE, currentPage * PAGE_SIZE + PAGE_SIZE)
-  const filtered = Boolean(query.trim() || artist || keyName)
+  const filtered = Boolean(query.trim() || artist || keyName || relevancySource || relevancyAge)
 
   useEffect(() => {
     setPage(0)
-  }, [query, artist, keyName, sortOrder])
+  }, [query, artist, keyName, relevancyAge, relevancySource, sortOrder])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -177,7 +200,7 @@ export function LibraryView() {
               <Input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Buscar título, artista o letra"
+                placeholder="Buscar nombre, artista, letra, fecha o puntaje"
                 className="pl-9"
                 aria-label="Buscar canciones"
               />
@@ -211,6 +234,20 @@ export function LibraryView() {
                 options={[{ value: '', label: 'Todos los tonos' }, ...keys.map((name) => ({ value: name, label: name }))]}
                 aria-label="Filtrar por tono"
                 className="w-40"
+              />
+              <Select
+                value={relevancySource}
+                onValueChange={setRelevancySource}
+                options={SOURCE_OPTIONS}
+                aria-label="Filtrar por origen de relevancia"
+                className="w-44"
+              />
+              <Select
+                value={relevancyAge}
+                onValueChange={setRelevancyAge}
+                options={AGE_OPTIONS}
+                aria-label="Filtrar por fecha o puntaje"
+                className="w-44"
               />
               <Select
                 value={sortOrder}
@@ -270,6 +307,12 @@ export function LibraryView() {
                             </span>
                             <span className="block text-sm text-muted-foreground">{songNote(song, user.id)}</span>
                           </span>
+                          {song.lastScheduled ? (
+                            <span className="hidden shrink-0 text-right text-xs tabular-nums text-muted-foreground sm:block">
+                              {formatScheduled(song.lastScheduled)}
+                              {song.relevancyScore ? ` · ${song.relevancyScore}` : ''}
+                            </span>
+                          ) : null}
                           {song.key && (
                             <span className="rounded-md bg-primary/10 px-2 py-1 text-sm font-semibold text-primary">
                               {song.key}
@@ -322,6 +365,46 @@ function songCounter(total: number, visible: number, filtered: boolean): string 
   return `${total} canciones`
 }
 
+function localToday(): string {
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${month}-${day}`
+}
+
+function daysBetween(from: string, to: string): number {
+  const start = Date.parse(`${from}T00:00:00`)
+  const end = Date.parse(`${to}T00:00:00`)
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return Number.POSITIVE_INFINITY
+  return Math.round((end - start) / 86_400_000)
+}
+
+function sourceMatches(song: Song, filter: RelevancySourceFilter): boolean {
+  if (!filter) return true
+  if (filter === 'none') return !song.lastScheduled
+  return song.relevancySource === filter
+}
+
+function ageMatches(song: Song, filter: RelevancyAgeFilter, today: string): boolean {
+  if (!filter) return true
+  if (filter === 'high') return (song.relevancyScore ?? 0) >= 90
+  if (!song.lastScheduled) return false
+  const days = daysBetween(song.lastScheduled, today)
+  if (filter === 'older') return days > 1095
+  return days <= Number(filter)
+}
+
+function relevancySourceLabel(song: Song): string {
+  if (!song.lastScheduled) return ''
+  return song.relevancySource === 'history' ? 'lista listas guardadas' : 'Planning Center'
+}
+
+function songSearchText(song: Song): string {
+  const date = song.lastScheduled ? `${song.lastScheduled} ${formatScheduled(song.lastScheduled)}` : ''
+  const score = song.relevancyScore ? String(song.relevancyScore) : ''
+  return `${song.title} ${song.artist} ${song.lyricsText} ${date} ${score} ${relevancySourceLabel(song)}`
+}
+
 function compareSongs(a: Song, b: Song, order: SortOrder): number {
   if (order === 'title') return a.title.localeCompare(b.title, 'es')
   if (order === 'title-desc') return b.title.localeCompare(a.title, 'es')
@@ -330,12 +413,29 @@ function compareSongs(a: Song, b: Song, order: SortOrder): number {
       (a.artist || '').localeCompare(b.artist || '', 'es') || a.title.localeCompare(b.title, 'es')
     )
   }
+  if (order === 'relevancy') {
+    return (
+      (b.relevancyScore ?? 0) - (a.relevancyScore ?? 0) ||
+      (b.lastScheduled || '').localeCompare(a.lastScheduled || '') ||
+      a.title.localeCompare(b.title, 'es')
+    )
+  }
   return (a.key || '').localeCompare(b.key || '', 'es') || a.title.localeCompare(b.title, 'es')
+}
+
+function formatScheduled(iso: string): string {
+  const date = new Date(`${iso}T00:00:00`)
+  if (Number.isNaN(date.getTime())) return iso
+  return date.toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 function songNote(song: Song, userId: string): string {
   const artist = song.artist || 'Sin artista'
-  if (song.origin === 'catalog' || !song.origin) return artist
+  if (song.origin === 'catalog' || !song.origin) {
+    if (!song.lastScheduled) return artist
+    const source = song.relevancySource === 'history' ? 'lista' : 'Planning Center'
+    return `${artist} · ${formatScheduled(song.lastScheduled)} · ${source}`
+  }
   if (song.ownerId === userId) {
     const kind = song.origin === 'copy' ? 'Tu copia' : 'Tuya'
     return song.shared ? `${artist} · ${kind} · Compartida` : `${artist} · ${kind}`

@@ -1,0 +1,55 @@
+{title: Júbilo}
+{artist: Miel San Marcos}
+{key: D}
+{bpm: 135}
+{source: Planning Center Services Songs Export 2026-12-19}
+
+{start_of_intro: INTRO  // D   Em7   D/F#   Gmaj7 //}
+{end_of_intro}
+
+{start_of_verse: VERSO I}
+   [D]                 [Em7]
+Este es el sonido de fiesta
+   [D/F#]               [Gmaj7]
+No hay más lamento y tristeza
+    [Bm7]           [D/F#]
+De muerte a vida, alumbras mis días
+   [Gmaj7]
+Es tiempo de celebrar
+{end_of_verse}
+
+{start_of_verse: VERSO II}
+    [D]              [Em7]
+Tus hijos regresan a casa
+      [D/F#]                [Gmaj7]
+Se escribe una historia de gracia
+    [Bm7]              [D/F#]
+No somos esclavos, mas hijos amados
+     [Gmaj7]
+Es tiempo de celebrar
+{end_of_verse}
+
+{start_of_chorus: CORO}
+      [D]     [Em7]     [D/F#]        [Gmaj7]
+Hay júbilo y danza Hay libertad en tu casa
+   [D]           [Em7]     [D/F#]         [Gmaj7]
+Celebración y alegría Pues hoy es un nuevo día
+       [D]
+Hay júbilo  INTRO.  /D   Em7   D/F#   Gmaj7/
+{end_of_chorus}
+
+{start_of_bridge: PUENTE}
+    [Bm7]          [Gmaj7]
+////ven, ven, ven, aún hay lugar
+ [D]             [Em7]
+Ven, ven, ven, déjate amar
+[Bm7]          [Gmaj7]
+Ven, ven, ven, este es tu hogar
+[D]              [Em7]
+Es tiempo de celebrar////
+{end_of_bridge}
+
+{start_of_bridge: PUENTE 2}
+En la casa de mi padre
+hay espacio para ti y para mi
+{end_of_bridge}

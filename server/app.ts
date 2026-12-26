@@ -19,6 +19,7 @@ import { enrichYoutubeVideo, findYoutubeMedia, youtubeVideoIdFromUrl, type Youtu
 import { exchangeGoogleToken, type GoogleOAuthEnv } from './googleOAuth.ts'
 import { listsForReplace, type StoredSetlist } from './setlistMerge.ts'
 import { OWNER_ID } from './schema.ts'
+import { applySongRelevancy } from './songRelevancy.ts'
 import type { Sql } from './sql.ts'
 import {
   extractAudioBlockedReport,
@@ -54,6 +55,9 @@ type SongRecord = {
   duration_ms: number | null
   audio_url: string
   playback: string | null
+  last_scheduled: string
+  relevancy_score: number
+  relevancy_source: string
   origin: Origin
   catalog_id: string | null
   owner_id: string
@@ -86,6 +90,9 @@ export async function handleApi(sql: Sql, request: Request, env: ApiEnv = {}): P
   const { pathname } = url
   try {
     if (pathname === '/api/session' && request.method === 'POST') return sessionCreate(sql, request)
+    if (pathname === '/api/register' && request.method === 'POST') return registerViewer(sql, request)
+    if (pathname === '/api/public-users' && request.method === 'GET') return listPublicUsers(sql)
+    if (pathname === '/api/reset-password' && request.method === 'POST') return resetPassword(sql, request)
     const user = await userFrom(sql, request)
     if (!user) return json({ error: 'Entra con tu usuario y contraseña para usar Songbook.' }, 401)
     // Audio needs a login like everything else; the player fetches it with the session and plays it from memory.
@@ -223,6 +230,42 @@ async function sessionCreate(sql: Sql, request: Request): Promise<Response> {
   return json({ token, user: publicUser(user) })
 }
 
+/** Open signup for read-only accounts. Staff roles still come from the admin panel. */
+async function registerViewer(sql: Sql, request: Request): Promise<Response> {
+  const body = await readJson<{ name?: string; username?: string; password?: string }>(request)
+  const name = body.name?.trim() ?? ''
+  if (!name || name.length > 80) return json({ error: 'Escribe un nombre.' }, 400)
+  const username = parseUsername(body.username)
+  if (username instanceof Response) return username
+  if (typeof body.password !== 'string' || !body.password.trim()) {
+    return json({ error: 'Escribe una contraseña.' }, 400)
+  }
+  const stored = await storedPassword(body.password)
+  if (stored instanceof Response) return stored
+  if (!stored) return json({ error: 'Escribe una contraseña.' }, 400)
+  const existingName = await sql.get(`SELECT id FROM users WHERE name = ? COLLATE NOCASE`, [name])
+  if (existingName) return json({ error: 'Ya hay alguien con ese nombre.' }, 409)
+  const existingUser = await sql.get(`SELECT id FROM users WHERE username = ? COLLATE NOCASE`, [username])
+  if (existingUser) return json({ error: 'Ya hay alguien con ese usuario.' }, 409)
+  const id = await freshUserId(sql, name)
+  await sql.run(`INSERT INTO users (id, name, username, role, password_hash) VALUES (?, ?, ?, 'viewer', ?)`, [
+    id,
+    name,
+    username,
+    stored,
+  ])
+  const token = crypto.randomUUID()
+  await sql.run(`INSERT INTO sessions (token, user_id, created_at) VALUES (?, ?, ?)`, [
+    token,
+    id,
+    new Date().toISOString(),
+  ])
+  return json({
+    token,
+    user: publicUser({ id, name, username, role: 'viewer', has_password: 1 }),
+  })
+}
+
 async function sessionDelete(sql: Sql, request: Request): Promise<Response> {
   const token = bearer(request)
   if (token) await sql.run(`DELETE FROM sessions WHERE token = ?`, [token])
@@ -232,6 +275,47 @@ async function sessionDelete(sql: Sql, request: Request): Promise<Response> {
 async function listUsers(sql: Sql): Promise<Response> {
   const users = await sql.all<User>(`${userColumns()} ORDER BY name COLLATE NOCASE`)
   return json({ users: users.map(publicUser) })
+}
+
+async function listPublicUsers(sql: Sql): Promise<Response> {
+  const users = await sql.all<{ name: string; username: string }>(
+    `SELECT name, username FROM users WHERE username IS NOT NULL AND username != '' ORDER BY name COLLATE NOCASE`,
+  )
+  return json({ users })
+}
+
+/** Anyone who knows the username can set a new password. The owner account stays locked. */
+async function resetPassword(sql: Sql, request: Request): Promise<Response> {
+  const body = await readJson<{ username?: string; password?: string }>(request)
+  const username = parseUsername(body.username)
+  if (username instanceof Response) return username
+  if (typeof body.password !== 'string' || !body.password.trim()) {
+    return json({ error: 'Escribe una contraseña.' }, 400)
+  }
+  const stored = await storedPassword(body.password)
+  if (stored instanceof Response) return stored
+  if (!stored) return json({ error: 'Escribe una contraseña.' }, 400)
+  const row = await sql.get<{ id: string; name: string; username: string; role: Role }>(
+    `SELECT id, name, username, role FROM users WHERE username = ? COLLATE NOCASE`,
+    [username],
+  )
+  if (!row) return json({ error: 'No está ese usuario.' }, 404)
+  if (immutableAdmin(row.id) || row.role === 'owner') {
+    return json({ error: 'Esa cuenta no se restablece desde aquí.' }, 403)
+  }
+  await sql.run(`UPDATE users SET password_hash = ? WHERE id = ?`, [stored, row.id])
+  await sql.run(`DELETE FROM sessions WHERE user_id = ?`, [row.id])
+  await sql.run(`DELETE FROM login_failures WHERE username = ?`, [row.username])
+  const token = crypto.randomUUID()
+  await sql.run(`INSERT INTO sessions (token, user_id, created_at) VALUES (?, ?, ?)`, [
+    token,
+    row.id,
+    new Date().toISOString(),
+  ])
+  return json({
+    token,
+    user: publicUser({ ...row, has_password: 1 }),
+  })
 }
 
 async function listSongs(sql: Sql, user: User, url: URL): Promise<Response> {
@@ -347,6 +431,7 @@ async function createSong(sql: Sql, user: User, request: Request, env: ApiEnv): 
       )
     }
   })
+  await applySongRelevancy(sql)
   const row = await oneSong(sql, id, 'guitar')
   if (!row) return json({ error: 'No pude crear la canción.' }, 500)
   return json({ song: toDto(user, row, 'guitar', false) }, 201)
@@ -368,6 +453,7 @@ async function upsertCatalog(sql: Sql, user: User, request: Request): Promise<Re
       ids.push(id)
     }
   })
+  await applySongRelevancy(sql)
   return json({ ok: true, ids })
 }
 
@@ -666,6 +752,7 @@ async function saveSetlists(sql: Sql, user: User, request: Request): Promise<Res
     await replaceSetlists(tx, days, lists)
     if (Array.isArray(body.history)) await replaceDayListHistory(tx, body.history)
   })
+  await applySongRelevancy(sql)
   return listSetlists(sql)
 }
 
@@ -837,6 +924,7 @@ async function importLocal(sql: Sql, user: User, request: Request): Promise<Resp
       [IMPORT_KEY, now],
     )
   })
+  await applySongRelevancy(sql)
   return json({ ok: true, skipped: false, lists })
 }
 
@@ -1032,6 +1120,7 @@ async function partDump(sql: Sql, id: string): Promise<Record<string, { sourceTe
 function songSelect(where: string): string {
   return `SELECT
     s.id, s.title, s.artist, s.composer, s.key_name, s.source, s.bpm, s.duration_ms, s.audio_url, s.playback,
+    s.last_scheduled, s.relevancy_score, s.relevancy_source,
     s.origin, s.catalog_id,
     s.owner_id, s.creator_id, s.shared, s.hidden, s.catalog_source, s.revision,
     u.name AS owner_name,
@@ -1071,6 +1160,9 @@ function toDto(user: User, row: SongRecord, instrument: InstrumentId, hasCopy: b
     durationMs: meta ? meta.durationMs : row.duration_ms == null ? null : Number(row.duration_ms),
     audioUrl: meta ? meta.audioUrl : (row.audio_url ?? ''),
     playback: songPlayback(parseJson(row.playback ?? '{}')),
+    lastScheduled: row.last_scheduled ?? '',
+    relevancyScore: Number(row.relevancy_score ?? 0),
+    relevancySource: row.relevancy_source ?? '',
     origin: row.origin,
     ownerId: row.owner_id,
     ownerName: row.owner_name,

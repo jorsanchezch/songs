@@ -676,6 +676,40 @@ assert(!seedDayListIsDue('2026-11-07', '2026-11-07'), 'seed archive is not due o
   )
   assert(list?.service_date === '2026-12-23', `wednesday list date ${list?.service_date}`)
   assert(list?.name === 'Miércoles (23 dic 2026)', `wednesday list name ${list?.name}`)
+  const catalogCount = await db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM songs WHERE origin = 'catalog'`)
+  assert((catalogCount?.n ?? 0) >= 250, `pco import catalog ${catalogCount?.n}`)
+  const pcoSong = await db.get<{ last_scheduled: string; relevancy_score: number; relevancy_source: string }>(
+    `SELECT last_scheduled, relevancy_score, relevancy_source FROM songs WHERE id = ?`,
+    ['charts/Agnus Dei - En Espiritu Y En Verdad'],
+  )
+  const agnusHistory = await db.get<{ service_date: string }>(
+    `SELECT MAX(service_date) AS service_date FROM (
+       SELECT h.service_date FROM day_list_history_items i
+       JOIN day_list_history h ON h.id = i.history_id
+       WHERE i.song_id = ?
+       UNION ALL
+       SELECT s.service_date FROM setlist_items i
+       JOIN setlists s ON s.id = i.setlist_id
+       WHERE i.song_id = ? AND s.service_date IS NOT NULL AND s.service_date != ''
+     )`,
+    ['charts/Agnus Dei - En Espiritu Y En Verdad', 'charts/Agnus Dei - En Espiritu Y En Verdad'],
+  )
+  const agnusExpected =
+    agnusHistory?.service_date && agnusHistory.service_date > '2026-11-22' ? agnusHistory.service_date : '2026-11-22'
+  assert(pcoSong?.last_scheduled === agnusExpected, `agnus last scheduled ${pcoSong?.last_scheduled}`)
+  assert(
+    pcoSong?.relevancy_source === (agnusHistory?.service_date && agnusHistory.service_date >= '2026-11-22' ? 'history' : 'pco'),
+    `agnus relevancy source ${pcoSong?.relevancy_source}`,
+  )
+  assert((pcoSong?.relevancy_score ?? 0) >= 90, `agnus relevancy score ${pcoSong?.relevancy_score}`)
+  const imported = await db.get<{ id: string }>(`SELECT id FROM songs WHERE id = ?`, ['charts/Hay Libertad - Art Aguilera'])
+  assert(imported?.id, 'a 3-year Planning Center song is in the catalog')
+  const historySong = await db.get<{ last_scheduled: string; relevancy_source: string }>(
+    `SELECT last_scheduled, relevancy_source FROM songs WHERE id = ?`,
+    ['charts/Joy to the World - Tradicional'],
+  )
+  assert(historySong?.relevancy_source === 'history', `joy relevancy source ${historySong?.relevancy_source}`)
+  assert(historySong?.last_scheduled === '2026-12-23', `joy last scheduled ${historySong?.last_scheduled}`)
   const items = await db.all<{ song_id: string; semitones: number }>(
     `SELECT song_id, semitones FROM setlist_items WHERE setlist_id = 'servicio-3' ORDER BY position`,
   )

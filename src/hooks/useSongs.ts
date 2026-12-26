@@ -47,6 +47,9 @@ type Entry = {
   partRevisions: Partial<Record<InstrumentId, number>>
   parts: Partial<Record<InstrumentId, string>>
   playback: SongPlayback
+  lastScheduled: string
+  relevancyScore: number
+  relevancySource: string
   drafts: Partial<Record<InstrumentId, SongDraftInfo | null>>
   missing?: boolean
 }
@@ -85,6 +88,9 @@ function upsert(row: ApiSong) {
       partRevisions: {},
       parts: {},
       playback: {},
+      lastScheduled: '',
+      relevancyScore: 0,
+      relevancySource: '',
       drafts: {},
     }
     entries.push(entry)
@@ -106,6 +112,9 @@ function upsert(row: ApiSong) {
   entry.revision = row.revision
   entry.missing = false
   entry.playback = row.playback ?? {}
+  entry.lastScheduled = row.lastScheduled ?? ''
+  entry.relevancyScore = row.relevancyScore ?? 0
+  entry.relevancySource = row.relevancySource ?? ''
   entry.parts[row.instrument] = row.sourceText
   entry.partRevisions[row.instrument] = row.partRevision
   entry.drafts[row.instrument] = row.draft
@@ -170,6 +179,9 @@ function materialize(entry: Entry, instrument: InstrumentId): Song | null {
     shares: entry.shares,
     hasCopy: entry.hasCopy,
     playback: entry.playback,
+    lastScheduled: entry.lastScheduled,
+    relevancyScore: entry.relevancyScore,
+    relevancySource: entry.relevancySource,
     instrument,
   }
 }
@@ -278,6 +290,9 @@ export function useSongs() {
           partRevisions: {},
           parts: {},
           playback: {},
+          lastScheduled: '',
+          relevancyScore: 0,
+          relevancySource: '',
           drafts: {},
           missing: true,
         })

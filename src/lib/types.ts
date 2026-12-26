@@ -63,6 +63,12 @@ export type Song = {
   audioUrl?: string
   /** Playback calibration measured on a recording; stored beside the chart, not in it. */
   playback?: SongPlayback
+  /** Last time this song was scheduled, from Planning Center or a saved list. */
+  lastScheduled?: string
+  /** 0–100 recency score derived from `lastScheduled`. */
+  relevancyScore?: number
+  /** `pco` when the date came from the Planning Center export, `history` from saved lists. */
+  relevancySource?: string
   sections: SongSection[]
   versions: SongVersion[]
   lyricsText: string

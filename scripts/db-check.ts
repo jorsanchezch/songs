@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { handleApi } from '../server/app.ts'
 import { readCatalogFiles } from '../server/catalog.ts'
+import { copyChartMedia } from '../server/chartMedia.ts'
 import { seedCatalog } from '../server/seed.ts'
 import type { Sql } from '../server/sql.ts'
 import { openSqlite } from '../server/sqlite.ts'
@@ -106,7 +107,9 @@ const listed = await call(sql, owner.token, 'GET', '/api/songs?instrument=guitar
 assert(listed.status === 200, 'list')
 const songs = listed.data.songs as { id: string; origin: string; sourceText: string }[]
 assert(songs.length >= 30, `listed ${songs.length}`)
-const catalog = songs.find((song) => song.origin === 'catalog')
+const catalog = songs.find(
+  (song) => song.origin === 'catalog' && copyChartMedia(song.sourceText, song.sourceText) === song.sourceText,
+)
 assert(catalog, 'catalog song')
 const original = catalog.sourceText
 
@@ -255,6 +258,7 @@ assert(keptText.includes('[Xy9]') && !keptText.includes('viejo'), 'the stale sav
 
 await checkImport(files)
 await checkSeedLists(files)
+await checkHistoryRelevancy(files)
 await checkDayListHistory(files)
 await checkPasswords(files)
 await checkDeleteSurvivesSeed(files)
@@ -499,10 +503,41 @@ async function checkSeedLists(files: { id: string; sourceText: string }[]) {
     semitones: {},
     chordShapes: {},
   })
-  assert(imported.data.lists === 'imported', `seed lists ${JSON.stringify(imported.data)}`)
+  assert(imported.data.lists === 'kept', `seed lists ${JSON.stringify(imported.data)}`)
   const lists = await call(db, boss.token, 'GET', '/api/setlists')
   const days = lists.data.days as number[]
-  assert(days.includes(1) && days.includes(5) && !days.includes(3), `seed lists replaced ${days.join()}`)
+  assert(days.includes(0) && days.includes(3) && days.includes(6), `seed lists kept ${days.join()}`)
+}
+
+async function checkHistoryRelevancy(files: { id: string; sourceText: string }[]) {
+  const db = openSqlite(':memory:')
+  await seedCatalog(db, files)
+  const boss = await account(db, 'Jorge Sanchez')
+  const songId = 'charts/Hay Libertad - Art Aguilera'
+  const before = await db.get<{ last_scheduled: string; relevancy_source: string }>(
+    `SELECT last_scheduled, relevancy_source FROM songs WHERE id = ?`,
+    [songId],
+  )
+  assert(before?.relevancy_source === 'pco', `hay starts from Planning Center ${before?.relevancy_source}`)
+  const saved = await call(db, boss.token, 'PUT', '/api/setlists', {
+    days: [6],
+    setlists: [
+      {
+        id: 'servicio-6',
+        name: 'Sábado',
+        items: [{ songId, semitones: 0 }],
+        evergreen: { weekday: 6, serviceDate: '2026-12-26' },
+      },
+    ],
+  })
+  assert(saved.status === 200, `history relevancy save ${saved.status}`)
+  const after = await db.get<{ last_scheduled: string; relevancy_source: string; relevancy_score: number }>(
+    `SELECT last_scheduled, relevancy_source, relevancy_score FROM songs WHERE id = ?`,
+    [songId],
+  )
+  assert(after?.last_scheduled === '2026-12-26', `own history updates last scheduled ${after?.last_scheduled}`)
+  assert(after?.relevancy_source === 'history', `own history becomes the source ${after?.relevancy_source}`)
+  assert((after?.relevancy_score ?? 0) === 100, `a future or current list scores 100, got ${after?.relevancy_score}`)
 }
 
 async function checkDayListHistory(files: { id: string; sourceText: string }[]) {
@@ -510,7 +545,7 @@ async function checkDayListHistory(files: { id: string; sourceText: string }[]) 
   await seedCatalog(db, files)
   const boss = await account(db, 'Jorge Sanchez')
   const before = await call(db, boss.token, 'GET', '/api/setlists')
-  assert(Array.isArray(before.data.history) && (before.data.history as unknown[]).length === 0, 'history starts empty')
+  assert(Array.isArray(before.data.history) && (before.data.history as unknown[]).length > 0, 'history starts with the archived service lists')
   const saved = await call(db, boss.token, 'PUT', '/api/setlists', {
     days: [6, 0],
     setlists: [
@@ -597,6 +632,47 @@ async function checkPasswords(files: { id: string; sourceText: string }[]) {
   const token = entered.data.token as string
   assert(jorge.role === 'owner' && jorge.hasPassword === true, 'jorge is owner with a password')
   assert(jorge.username === 'jsanchezch' && jorge.name === 'Jorge Sanchez', 'jorge fields')
+
+  const registered = await call(db, '', 'POST', '/api/register', {
+    name: 'Rita Lectura',
+    username: 'rita',
+    password: 'rita-clave',
+    role: 'admin',
+  })
+  assert(registered.status === 200, `register ${registered.status} ${JSON.stringify(registered.data)}`)
+  const rita = registered.data.user as { id: string; role: string; username: string }
+  assert(rita.role === 'viewer' && rita.username === 'rita', 'self-register stays read-only')
+  const ritaToken = registered.data.token as string
+  assert((await call(db, ritaToken, 'GET', '/api/admin')).status === 403, 'a registered reader cannot open admin')
+  const again = await call(db, '', 'POST', '/api/register', {
+    name: 'Otra Rita',
+    username: 'rita',
+    password: 'rita-clave',
+  })
+  assert(again.status === 409, `duplicate register ${again.status}`)
+  assert((await enter(db, 'rita', 'rita-clave')).status === 200, 'registered reader can enter')
+  const publicUsers = await call(db, '', 'GET', '/api/public-users')
+  assert(publicUsers.status === 200, `public users ${publicUsers.status}`)
+  const names = publicUsers.data.users as { name: string; username: string }[]
+  assert(
+    names.some((person) => person.username === 'rita' && person.name === 'Rita Lectura'),
+    'the public list shows names and usernames',
+  )
+  const ownerReset = await call(db, '', 'POST', '/api/reset-password', {
+    username: 'jsanchezch',
+    password: 'otra-admin',
+  })
+  assert(ownerReset.status === 403, `owner reset ${ownerReset.status}`)
+  assert((await enter(db, 'jsanchezch', TEST_PASSWORD)).status === 200, 'the owner password stays put')
+  const reset = await call(db, '', 'POST', '/api/reset-password', {
+    username: 'rita',
+    password: 'rita-nueva',
+  })
+  assert(reset.status === 200, `reset ${reset.status} ${JSON.stringify(reset.data)}`)
+  assert((await enter(db, 'rita', 'rita-clave')).status === 401, 'the old password stops working after reset')
+  assert((await enter(db, 'rita', 'rita-nueva')).status === 200, 'the new password enters after reset')
+  await db.run(`DELETE FROM sessions WHERE user_id = ?`, [rita.id])
+  await db.run(`DELETE FROM users WHERE id = ?`, [rita.id])
 
   const guest = await enter(db, 'cualquiera', 'lo-que-sea')
   assert(guest.status === 401, 'unknown users are refused')

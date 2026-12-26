@@ -38,6 +38,9 @@ CREATE TABLE IF NOT EXISTS songs (
   audio_url TEXT NOT NULL DEFAULT '',
   playback TEXT NOT NULL DEFAULT '{}',
   creator_id TEXT,
+  last_scheduled TEXT NOT NULL DEFAULT '',
+  relevancy_score INTEGER NOT NULL DEFAULT 0,
+  relevancy_source TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   revision INTEGER NOT NULL DEFAULT 1

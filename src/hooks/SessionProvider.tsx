@@ -4,7 +4,15 @@ import { SignInGate } from '@/components/SignInGate'
 import { Button } from '@/components/ui/button'
 import { SessionContext } from '@/hooks/useUser'
 import { type Account } from '@/lib/access'
-import { bootSession, getPrefs, listUsers, signIn as signInApi, signOut as signOutApi } from '@/lib/api'
+import {
+  bootSession,
+  getPrefs,
+  listUsers,
+  registerViewer as registerApi,
+  resetPassword as resetPasswordApi,
+  signIn as signInApi,
+  signOut as signOutApi,
+} from '@/lib/api'
 import { setCurrentUser } from '@/lib/currentSession'
 import { migrateLocalSongs } from '@/lib/migrateLocal'
 import { loadSettings, saveSettings } from '@/lib/settings'
@@ -79,6 +87,24 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [apply],
   )
 
+  const register = useCallback(
+    async (name: string, username: string, password: string) => {
+      const next = await registerApi(name, username, password)
+      await apply(next)
+      setSignedOut(false)
+    },
+    [apply],
+  )
+
+  const resetPassword = useCallback(
+    async (username: string, password: string) => {
+      const next = await resetPasswordApi(username, password)
+      await apply(next)
+      setSignedOut(false)
+    },
+    [apply],
+  )
+
   const signOut = useCallback(async () => {
     try {
       await signOutApi()
@@ -101,7 +127,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  if (signedOut) return <SignInGate onEnter={signIn} />
+  if (signedOut) return <SignInGate onEnter={signIn} onRegister={register} onResetPassword={resetPassword} />
 
   if (error) {
     return (
@@ -130,7 +156,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <SessionContext.Provider value={{ user, people, signIn, signOut, reloadPeople, adopt }}>
+    <SessionContext.Provider value={{ user, people, signIn, register, resetPassword, signOut, reloadPeople, adopt }}>
       {children}
     </SessionContext.Provider>
   )

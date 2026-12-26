@@ -29,6 +29,9 @@ export type ApiSong = {
   durationMs: number | null
   audioUrl: string
   playback?: SongPlayback
+  lastScheduled?: string
+  relevancyScore?: number
+  relevancySource?: string
   origin: 'catalog' | 'local' | 'copy'
   ownerId: string
   ownerName: string
@@ -111,6 +114,33 @@ export async function me(): Promise<Account> {
 
 export async function signIn(username: string, password: string): Promise<Account> {
   const data = await request<{ token: string; user: Account }>('/api/session', {
+    method: 'POST',
+    body: { username: username.trim(), password: password.trim() },
+    auth: false,
+  })
+  localStorage.setItem(SESSION_KEY, data.token)
+  setCurrentUser(data.user)
+  return data.user
+}
+
+export async function registerViewer(name: string, username: string, password: string): Promise<Account> {
+  const data = await request<{ token: string; user: Account }>('/api/register', {
+    method: 'POST',
+    body: { name: name.trim(), username: username.trim(), password: password.trim() },
+    auth: false,
+  })
+  localStorage.setItem(SESSION_KEY, data.token)
+  setCurrentUser(data.user)
+  return data.user
+}
+
+export async function listPublicUsers(): Promise<{ name: string; username: string }[]> {
+  const data = await request<{ users: { name: string; username: string }[] }>('/api/public-users', { auth: false })
+  return data.users
+}
+
+export async function resetPassword(username: string, password: string): Promise<Account> {
+  const data = await request<{ token: string; user: Account }>('/api/reset-password', {
     method: 'POST',
     body: { username: username.trim(), password: password.trim() },
     auth: false,

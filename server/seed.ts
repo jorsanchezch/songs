@@ -6,6 +6,8 @@ import { applyWednesdayList20261111 } from './wednesdayList20261111.ts'
 import { applyWednesdayList20261125 } from './wednesdayList20261125.ts'
 import { applyWednesdayList20261209 } from './wednesdayList20261209.ts'
 import { applyWednesdayList20261223 } from './wednesdayList20261223.ts'
+import { applyPcoCatalog } from './pcoCatalog.ts'
+import { applySongRelevancy } from './songRelevancy.ts'
 import { applySundayList20261206 } from './sundayList20261206.ts'
 import { applySundayList20261206AbreMisOjos } from './sundayList20261206AbreMisOjos.ts'
 import { applySundayList20261206CuanGrande } from './sundayList20261206CuanGrande.ts'
@@ -40,6 +42,9 @@ export async function ensureSchema(sql: Sql): Promise<void> {
   await addColumn(sql, `ALTER TABLE songs ADD COLUMN audio_url TEXT NOT NULL DEFAULT ''`)
   await addColumn(sql, `ALTER TABLE songs ADD COLUMN playback TEXT NOT NULL DEFAULT '{}'`)
   await addColumn(sql, `ALTER TABLE songs ADD COLUMN creator_id TEXT`)
+  await addColumn(sql, `ALTER TABLE songs ADD COLUMN last_scheduled TEXT NOT NULL DEFAULT ''`)
+  await addColumn(sql, `ALTER TABLE songs ADD COLUMN relevancy_score INTEGER NOT NULL DEFAULT 0`)
+  await addColumn(sql, `ALTER TABLE songs ADD COLUMN relevancy_source TEXT NOT NULL DEFAULT ''`)
   await addColumn(sql, `ALTER TABLE user_prefs ADD COLUMN parallel TEXT NOT NULL DEFAULT '{}'`)
   await addColumn(sql, `ALTER TABLE day_list_history_items ADD COLUMN key_name TEXT NOT NULL DEFAULT ''`)
   await backfillHistoryKeys(sql)
@@ -64,6 +69,8 @@ export async function ensureSchema(sql: Sql): Promise<void> {
   await applySundayList20261206CuanGrande(sql)
   await applyWednesdayList20261209(sql)
   await applyWednesdayList20261223(sql)
+  await applyPcoCatalog(sql)
+  await applySongRelevancy(sql)
   await syncEvergreenListTitles(sql)
 }
 
@@ -235,6 +242,7 @@ export async function seedCatalog(sql: Sql, files: CatalogFile[]): Promise<numbe
     }
   }
   await seedServices(sql)
+  await applySongRelevancy(sql)
   return added
 }
 
